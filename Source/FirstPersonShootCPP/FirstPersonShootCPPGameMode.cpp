@@ -398,5 +398,11 @@ void  AFirstPersonShootCPPGameMode::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
 
-	Engine->step();
+	// coreDS Unreal
+	// Process the received data. The sample calls step itself, so Enable Automatic Step is off in DefaultcoreDS.ini;
+	// with it on, coreDS Unreal would also call step at each tick and process the received data twice.
+	if (Engine)
+	{
+		Engine->step();
+	}
 }
