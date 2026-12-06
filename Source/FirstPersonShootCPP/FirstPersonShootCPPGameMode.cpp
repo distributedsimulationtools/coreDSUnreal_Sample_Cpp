@@ -191,9 +191,10 @@ void  AFirstPersonShootCPPGameMode::spawnActorBasedOntype(TSubclassOf<AActor> Ac
 		lSettings->ReferenceLatitude, lSettings->ReferenceLongitude, lSettings->ReferenceAltitude,
 		xEnu, yEnu, zEnu);
 
-	xEnu = xEnu / 100;
-	yEnu = yEnu / 100;
-	zEnu = zEnu / 100;
+	// Meters to Unreal centimeters
+	xEnu = xEnu * 100;
+	yEnu = yEnu * 100;
+	zEnu = zEnu * 100;
 
 	FRotator lRot(0, 0, 0);
 	if (lHasOrientation)
@@ -208,7 +209,8 @@ void  AFirstPersonShootCPPGameMode::spawnActorBasedOntype(TSubclassOf<AActor> Ac
 		lRot = FRotator(FMath::RadiansToDegrees(pitch), FMath::RadiansToDegrees(yaw), FMath::RadiansToDegrees(roll));
 	}
 
-	FVector lNewLocation(xEnu, yEnu, zEnu);
+	// Unreal X is north and Y is east, as for the heading
+	FVector lNewLocation(yEnu, xEnu, zEnu);
 
 	FTransform lTransform(lRot, lNewLocation);
 

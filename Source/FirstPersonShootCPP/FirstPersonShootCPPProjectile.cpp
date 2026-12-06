@@ -81,7 +81,8 @@ void AFirstPersonShootCPPProjectile::Tick(float DeltaTime)
 	double x = 0, y = 0, z = 0;
 	double psi = 0, theta = 0, phi = 0;
 	UcoreDSSettings* lSettings = const_cast<UcoreDSSettings*>(GetDefault<UcoreDSSettings>());
-	UCoreDSCoordinateConversion::EnuToEcef(ActorLocation.X * 100, ActorLocation.Y * 100, ActorLocation.Z * 100,
+	// Unreal centimeters to meters. Unreal X is north and Y is east, as for the heading
+	UCoreDSCoordinateConversion::EnuToEcef(ActorLocation.Y / 100, ActorLocation.X / 100, ActorLocation.Z / 100,
 		lSettings->ReferenceLatitude, lSettings->ReferenceLongitude, lSettings->ReferenceAltitude,
 		x, y, z);
 
