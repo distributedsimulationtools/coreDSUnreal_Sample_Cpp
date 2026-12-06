@@ -5,6 +5,7 @@
 #include "FirstPersonShootCPPCharacter.h"
 #include "FirstPersonShootCPPProjectile.h"
 #include "UObject/ConstructorHelpers.h"
+#include "GameFramework/MovementComponent.h"
 #include "MathUtil.h"
 
 //coreDS Unreal
@@ -244,6 +245,18 @@ void  AFirstPersonShootCPPGameMode::spawnActorBasedOntype(TSubclassOf<AActor> Ac
 
 			if (IsValid(lActor))
 			{
+				//the received updates move the actor: its movement components would make it fall (Gun) or fly
+				//away (Bullet) between two updates
+				TInlineComponentArray<UMovementComponent*> lMovementComponents(lActor);
+				for (UMovementComponent* lMovementComponent : lMovementComponents)
+				{
+					lMovementComponent->StopMovementImmediately();
+					lMovementComponent->Deactivate();
+				}
+
+				//the actor lives until its object is removed (objectRemoved), not for the life span of a local one
+				lActor->SetLifeSpan(0.f);
+
 #if WITH_EDITOR
 				FString lFinaleName = ObjectName;
 				lFinaleName.Append(" (coreDS)");
