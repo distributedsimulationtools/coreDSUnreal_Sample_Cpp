@@ -29,7 +29,7 @@ AFirstPersonShootCPPGameMode::AFirstPersonShootCPPGameMode()
 	// are only in the project settings.
 	UcoreDSSettings* lSettings = const_cast<UcoreDSSettings*>(GetDefault<UcoreDSSettings>());
 
-	//Object your simulator can accept 
+	//Objects your simulator sends
 	lSettings->SupportedOutputObjects.AddUnique("Gun.Location.x");
 	lSettings->SupportedOutputObjects.AddUnique("Gun.Location.y");
 	lSettings->SupportedOutputObjects.AddUnique("Gun.Location.z");
@@ -46,12 +46,12 @@ AFirstPersonShootCPPGameMode::AFirstPersonShootCPPGameMode()
 	lSettings->SupportedOutputObjects.AddUnique("Bullet.Velocity.y");
 	lSettings->SupportedOutputObjects.AddUnique("Bullet.Velocity.z");
 
-	//Message your simulator can accept
+	//Messages your simulator sends
 	lSettings->SupportedOutputMessages.AddUnique("ShotFired.Location.x");
 	lSettings->SupportedOutputMessages.AddUnique("ShotFired.Location.y");
 	lSettings->SupportedOutputMessages.AddUnique("ShotFired.Location.z");
 
-	//Object your simulator can send 
+	//Objects your simulator receives
 	lSettings->SupportedInputObjects.AddUnique("Gun.Location.x");
 	lSettings->SupportedInputObjects.AddUnique("Gun.Location.y");
 	lSettings->SupportedInputObjects.AddUnique("Gun.Location.z");
@@ -68,7 +68,7 @@ AFirstPersonShootCPPGameMode::AFirstPersonShootCPPGameMode()
 	lSettings->SupportedInputObjects.AddUnique("Bullet.Velocity.y");
 	lSettings->SupportedInputObjects.AddUnique("Bullet.Velocity.z");
 
-	//Message your simulator can send
+	//Messages your simulator receives
 	lSettings->SupportedInputMessages.AddUnique("ShotFired.Location.x");
 	lSettings->SupportedInputMessages.AddUnique("ShotFired.Location.y");
 	lSettings->SupportedInputMessages.AddUnique("ShotFired.Location.z");

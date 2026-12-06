@@ -55,7 +55,8 @@ AFirstPersonShootCPPCharacter::AFirstPersonShootCPPCharacter()
 	// Default offset from the character location for projectiles to spawn
 	GunOffset = FVector(100.0f, 0.0f, 10.0f);
 		
-	//coreDS Reduce the tick requency so we don't flood the network
+	//coreDS Unreal: Tick sends the Gun update once a second, so we don't flood the network: the receivers
+	//dead reckon the Gun between two updates from its velocity
 	PrimaryActorTick.TickInterval = 1.0f;
 }
 
@@ -149,7 +150,7 @@ void AFirstPersonShootCPPCharacter::OnFire()
 	}
 
 	//coreDS Unreal
-	//Send a message on hit
+	//Send the ShotFired message when the gun fires
 	CVariant lValues;
 	FVector ActorLocation;
 
@@ -249,7 +250,7 @@ void AFirstPersonShootCPPCharacter::TickActor(float DeltaTime, enum ELevelTick T
 	}
 
 	//coreDS Unreal
-	//Send a message on hit
+	//Send the Gun location, orientation and velocity
 	CVariant lValues;
 
 	FVector ActorLocation = GetActorLocation();

@@ -76,7 +76,7 @@ void AFirstPersonShootCPPProjectile::Tick(float DeltaTime)
 	}
 
 	//coreDS Unreal
-	//Send a message on hit
+	//Send the Bullet location and velocity
 	CVariant lValues;
 
 	FVector ActorLocation = GetRootComponent()->GetComponentLocation();
