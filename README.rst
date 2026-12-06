@@ -158,7 +158,7 @@ The first step is to map a protocol object or message to a local object or messa
 
 Then you must map the local properties to the protocol properties. When receiving, we only map the values we are interested in: here, the location, the orientation and the linear velocity, for the dead reckoning (see `Dead reckoning`_).
 
-The configuration never uses the EntityType to tell a Gun from a Bullet. coreDS supports complex filtering with its Lua scripting engine. To filter the Guns, the "On Data Received" script of the EntityType group is ``FilterGun.lua``: it checks the EntityType and tells coreDS to discard the update when it is not a Gun (``3.1.``, a land life form). ``FilterBullet.lua`` does the same for the Bullets. Scripts are located in ``Content/coreDS/Script``.
+Gun and Bullet are both mapped from the Entity State PDU, so the mapping alone cannot tell them apart: the EntityType does. The Gun is sent as a life form (``3.1.``) and the Bullet as a munition (``2.1.``). coreDS supports complex filtering with its Lua scripting engine. To filter the Guns, the "On Data Received" script of the EntityType group is ``FilterGun.lua``: it checks the EntityType and tells coreDS to discard the update when it is not a Gun (``3.1.``, a land life form). ``FilterBullet.lua`` does the same for the Bullets. Scripts are located in ``Content/coreDS/Script``.
 
 .. code-block:: lua
 
