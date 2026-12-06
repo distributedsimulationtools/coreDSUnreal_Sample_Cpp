@@ -253,8 +253,9 @@ void AFirstPersonShootCPPCharacter::TickActor(float DeltaTime, enum ELevelTick T
 	CVariant lValues;
 
 	FVector ActorLocation = GetActorLocation();
-	//FRotator ActorRotation = GetActorRotation();
-	FRotator ActorRotation = FirstPersonCameraComponent->GetComponentRotation();
+	//The rotation of the character, which only turns around its vertical axis: the camera also looks up and down,
+	//and a received Gun would lean with it
+	FRotator ActorRotation = GetActorRotation();
 
 	//only send update if all fields are valid
 	if (!ActorLocation.ContainsNaN() && !ActorRotation.ContainsNaN())
