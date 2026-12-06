@@ -9,13 +9,10 @@
 #include "GameFramework/InputSettings.h"
 #include "Kismet/GameplayStatics.h"
 #include "MotionControllerComponent.h"
-#include "MathUtil.h"
 
 //coreDS Unreal include
 #include "coreDSEngine.h"
 #include "coreDS_BPCoordinateConversion.h"
-
-DEFINE_LOG_CATEGORY_STATIC(LogFPChar, Warning, All);
 
 //////////////////////////////////////////////////////////////////////////
 // AFirstPersonShootCPPCharacter
@@ -171,7 +168,7 @@ void AFirstPersonShootCPPCharacter::OnFire()
 	lValues["Location.y"] = y;
 	lValues["Location.z"] = z;
 
-	Engine->sendMessage("ShotFired", lValues);
+	if (Engine) Engine->sendMessage("ShotFired", lValues);
 }
 
 void AFirstPersonShootCPPCharacter::BeginTouch(const ETouchIndex::Type FingerIndex, const FVector Location)
@@ -198,44 +195,6 @@ void AFirstPersonShootCPPCharacter::EndTouch(const ETouchIndex::Type FingerIndex
 	}
 	TouchItem.bIsPressed = false;
 }
-
-//Commenting this section out to be consistent with FPS BP template.
-//This allows the user to turn without using the right virtual joystick
-
-//void AFirstPersonShootCPPCharacter::TouchUpdate(const ETouchIndex::Type FingerIndex, const FVector Location)
-//{
-//	if ((TouchItem.bIsPressed == true) && (TouchItem.FingerIndex == FingerIndex))
-//	{
-//		if (TouchItem.bIsPressed)
-//		{
-//			if (GetWorld() != nullptr)
-//			{
-//				UGameViewportClient* ViewportClient = GetWorld()->GetGameViewport();
-//				if (ViewportClient != nullptr)
-//				{
-//					FVector MoveDelta = Location - TouchItem.Location;
-//					FVector2D ScreenSize;
-//					ViewportClient->GetViewportSize(ScreenSize);
-//					FVector2D ScaledDelta = FVector2D(MoveDelta.X, MoveDelta.Y) / ScreenSize;
-//					if (FMath::Abs(ScaledDelta.X) >= 4.0 / ScreenSize.X)
-//					{
-//						TouchItem.bMoved = true;
-//						float Value = ScaledDelta.X * BaseTurnRate;
-//						AddControllerYawInput(Value);
-//					}
-//					if (FMath::Abs(ScaledDelta.Y) >= 4.0 / ScreenSize.Y)
-//					{
-//						TouchItem.bMoved = true;
-//						float Value = ScaledDelta.Y * BaseTurnRate;
-//						AddControllerPitchInput(Value);
-//					}
-//					TouchItem.Location = Location;
-//				}
-//				TouchItem.Location = Location;
-//			}
-//		}
-//	}
-//}
 
 void AFirstPersonShootCPPCharacter::MoveForward(float Value)
 {
@@ -273,9 +232,6 @@ bool AFirstPersonShootCPPCharacter::EnableTouchscreenMovement(class UInputCompon
 	{
 		PlayerInputComponent->BindTouch(EInputEvent::IE_Pressed, this, &AFirstPersonShootCPPCharacter::BeginTouch);
 		PlayerInputComponent->BindTouch(EInputEvent::IE_Released, this, &AFirstPersonShootCPPCharacter::EndTouch);
-
-		//Commenting this out to be more consistent with FPS BP template.
-		//PlayerInputComponent->BindTouch(EInputEvent::IE_Repeat, this, &AFirstPersonShootCPPCharacter::TouchUpdate);
 		return true;
 	}
 	
@@ -315,9 +271,9 @@ void AFirstPersonShootCPPCharacter::TickActor(float DeltaTime, enum ELevelTick T
 
 		// use the coreDS functions to handle the rotation
 		UCoreDSCoordinateConversion::HeadingPitchRollToEuler(
-			lSettings->ReferenceLatitude * FMathd::DegToRad,
-			lSettings->ReferenceLongitude * FMathd::DegToRad,
-			ActorRotation.Yaw * FMathd::DegToRad, ActorRotation.Pitch * FMathd::DegToRad, ActorRotation.Roll * FMathd::DegToRad,
+			FMath::DegreesToRadians(lSettings->ReferenceLatitude),
+			FMath::DegreesToRadians(lSettings->ReferenceLongitude),
+			FMath::DegreesToRadians(ActorRotation.Yaw), FMath::DegreesToRadians(ActorRotation.Pitch), FMath::DegreesToRadians(ActorRotation.Roll),
 			psi, theta, phi);
 
 		lValues["Location.x"] = x;
@@ -339,7 +295,7 @@ void AFirstPersonShootCPPCharacter::Destroyed()
 	// Delete it
 	if (!ActorHasTag("coreDSCreated"))
 	{
-		if (Engine) Engine->deleteObject(TCHAR_TO_UTF8(*GetFName().ToString()));
+		if (Engine) Engine->deleteObject(GetFName().ToString());
 	}
 
 	Super::Destroyed();

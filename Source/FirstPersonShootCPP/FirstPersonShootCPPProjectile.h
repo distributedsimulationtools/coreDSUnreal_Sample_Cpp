@@ -41,9 +41,9 @@ public:
 
 	//coreDS Unreal
 	//overwrite the Destroyed function to know when to remove the object from the simulation
-	virtual void Destroyed();
+	virtual void Destroyed() override;
 
-	virtual void Tick(float DeltaTime);
+	virtual void Tick(float DeltaTime) override;
 
 };
 

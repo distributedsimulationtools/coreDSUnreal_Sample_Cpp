@@ -6,7 +6,6 @@
 #include "FirstPersonShootCPPProjectile.h"
 #include "UObject/ConstructorHelpers.h"
 #include "GameFramework/MovementComponent.h"
-#include "MathUtil.h"
 
 //coreDS Unreal
 #include "coreDSSettingsClass.h"
@@ -78,6 +77,10 @@ void AFirstPersonShootCPPGameMode::BeginPlay()
 	Super::BeginPlay();
 
 	Engine = GetGameInstance()->GetSubsystem<UcoreDSEngine>();
+	if (Engine == nullptr)
+	{
+		return;
+	}
 
 	//create our delegates that will handle received informations from the distributed simulation backend
 	//Error handler
@@ -123,7 +126,7 @@ void AFirstPersonShootCPPGameMode::EndPlay(const EEndPlayReason::Type EndPlayRea
 	Super::EndPlay(EndPlayReason);
 
 	// coreDS Unreal
-	Engine->disconnect();
+	if (Engine) Engine->disconnect();
 }
 
 void AFirstPersonShootCPPGameMode::printErrorDelegate(FString Message, int Errorcode)
@@ -197,12 +200,12 @@ void  AFirstPersonShootCPPGameMode::spawnActorBasedOntype(TSubclassOf<AActor> Ac
 	{
 		double pitch = 0, roll = 0, yaw = 0;
 		UCoreDSCoordinateConversion::EulerToHeadingPitchRoll(
-			lSettings->ReferenceLatitude * FMathd::DegToRad,
-			lSettings->ReferenceLongitude * FMathd::DegToRad,
+			FMath::DegreesToRadians(lSettings->ReferenceLatitude),
+			FMath::DegreesToRadians(lSettings->ReferenceLongitude),
 			Values["Orientation.pitch"].toDouble(), Values["Orientation.roll"].toDouble(), Values["Orientation.yaw"].toDouble(),
 			yaw, pitch, roll);
 
-		lRot = FRotator(pitch * FMathd::RadToDeg, yaw * FMathd::RadToDeg, roll * FMathd::RadToDeg);
+		lRot = FRotator(FMath::RadiansToDegrees(pitch), FMath::RadiansToDegrees(yaw), FMath::RadiansToDegrees(roll));
 	}
 
 	FVector lNewLocation(xEnu, yEnu, zEnu);
