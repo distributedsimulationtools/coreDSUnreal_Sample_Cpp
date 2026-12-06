@@ -8,7 +8,6 @@
 #include "Components/InputComponent.h"
 #include "GameFramework/InputSettings.h"
 #include "Kismet/GameplayStatics.h"
-#include "MotionControllerComponent.h"
 
 //coreDS Unreal include
 #include "coreDSEngine.h"
