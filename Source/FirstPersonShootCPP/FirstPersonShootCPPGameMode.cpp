@@ -81,12 +81,8 @@ void AFirstPersonShootCPPGameMode::BeginPlay()
 	Super::BeginPlay();
 
 	Engine = GetGameInstance()->GetSubsystem<UcoreDSEngine>();
-		
-#if WITH_EDITOR
-	//Add a callback to be aware when a coreDS based entities is being deleted by Unreal
-	OnLevelActorDeletedHandle = GEngine->OnLevelActorDeleted().AddUObject(this, &AFirstPersonShootCPPGameMode::objectDeletedFromLevel);
+
 	//create our delegates that will handle received informations from the distributed simulation backend
-#endif
 	//Error handler
 	FErrorReceivedHandler lErrorHandler;
 	lErrorHandler.BindUFunction(this, "printErrorDelegate");
@@ -151,14 +147,14 @@ void  AFirstPersonShootCPPGameMode::bulletUpdated(FCoreDSVariant Values, FString
 	spawnActorBasedOntype(Cast<AFirstPersonShootCPPCharacter>(GetWorld()->GetFirstPlayerController()->GetPawn())->ProjectileClass, Values, ObjectName);
 }
 
-void AFirstPersonShootCPPGameMode::objectDeletedFromLevel(AActor* DeletedActor)
+void AFirstPersonShootCPPGameMode::discoveredActorDestroyed(AActor* DestroyedActor)
 {
 	FScopeLock lock(&mDiscoveredObjectMutex);
 
-	if (mDiscoveredObjectRev.Contains(DeletedActor))
+	//forget the actor, so the next update of its object spawns a new one
+	if (const FString* lObjectName = mDiscoveredObject.FindKey(DestroyedActor))
 	{
-		mDiscoveredObject.Remove(mDiscoveredObjectRev[DeletedActor]);
-		mDiscoveredObjectRev.Remove(DeletedActor);
+		mDiscoveredObject.Remove(FString(*lObjectName));
 	}
 }
 
@@ -210,6 +206,15 @@ void  AFirstPersonShootCPPGameMode::spawnActorBasedOntype(TSubclassOf<AActor> Ac
 	
 	FScopeLock lock(&mDiscoveredObjectMutex);
 
+	//an actor destroyed without telling us (when its level is unloaded, for example) is spawned again
+	if (const TWeakObjectPtr<AActor>* lKnownActor = mDiscoveredObject.Find(ObjectName))
+	{
+		if (!lKnownActor->IsValid())
+		{
+			mDiscoveredObject.Remove(ObjectName);
+		}
+	}
+
 	if (!mDiscoveredObject.Contains(ObjectName))
 	{
 		//not yet discovered
@@ -229,7 +234,9 @@ void  AFirstPersonShootCPPGameMode::spawnActorBasedOntype(TSubclassOf<AActor> Ac
 				{
 					//spawn the object
 					mDiscoveredObject.Emplace(ObjectName, lActor);
-					mDiscoveredObjectRev.Emplace(lActor, ObjectName);
+
+					//forget the actor when it is destroyed, by us, by its life span or by Unreal
+					lActor->OnDestroyed.AddDynamic(this, &AFirstPersonShootCPPGameMode::discoveredActorDestroyed);
 				}
 			}
 
@@ -253,7 +260,7 @@ void  AFirstPersonShootCPPGameMode::spawnActorBasedOntype(TSubclassOf<AActor> Ac
 	else
 	{
 		//update the position
-		lActor = mDiscoveredObject[ObjectName];
+		lActor = mDiscoveredObject[ObjectName].Get();
 
 		if (IsValid(lActor))
 		{
@@ -335,10 +342,9 @@ void  AFirstPersonShootCPPGameMode::objectRemoved(FString ObjectName)
 
 	if (mDiscoveredObject.Contains(ObjectName))
 	{
-		AActor *lActor = mDiscoveredObject[ObjectName];
+		AActor *lActor = mDiscoveredObject[ObjectName].Get();
 
 		mDiscoveredObject.Remove(ObjectName);
-		mDiscoveredObjectRev.Remove(lActor);
 
 		//remove the object from the scene
 		if (IsValid(lActor))
