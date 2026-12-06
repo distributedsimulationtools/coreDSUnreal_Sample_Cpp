@@ -36,6 +36,9 @@ AFirstPersonShootCPPGameMode::AFirstPersonShootCPPGameMode()
 	lSettings->SupportedOutputObjects.AddUnique("Gun.Orientation.psi");
 	lSettings->SupportedOutputObjects.AddUnique("Gun.Orientation.theta");
 	lSettings->SupportedOutputObjects.AddUnique("Gun.Orientation.phi");
+	lSettings->SupportedOutputObjects.AddUnique("Gun.Velocity.x");
+	lSettings->SupportedOutputObjects.AddUnique("Gun.Velocity.y");
+	lSettings->SupportedOutputObjects.AddUnique("Gun.Velocity.z");
 	lSettings->SupportedOutputObjects.AddUnique("Bullet.Location.x");
 	lSettings->SupportedOutputObjects.AddUnique("Bullet.Location.y");
 	lSettings->SupportedOutputObjects.AddUnique("Bullet.Location.z");
@@ -55,6 +58,9 @@ AFirstPersonShootCPPGameMode::AFirstPersonShootCPPGameMode()
 	lSettings->SupportedInputObjects.AddUnique("Gun.Orientation.psi");
 	lSettings->SupportedInputObjects.AddUnique("Gun.Orientation.theta");
 	lSettings->SupportedInputObjects.AddUnique("Gun.Orientation.phi");
+	lSettings->SupportedInputObjects.AddUnique("Gun.Velocity.x");
+	lSettings->SupportedInputObjects.AddUnique("Gun.Velocity.y");
+	lSettings->SupportedInputObjects.AddUnique("Gun.Velocity.z");
 	lSettings->SupportedInputObjects.AddUnique("Bullet.Location.x");
 	lSettings->SupportedInputObjects.AddUnique("Bullet.Location.y");
 	lSettings->SupportedInputObjects.AddUnique("Bullet.Location.z");
@@ -196,7 +202,7 @@ void  AFirstPersonShootCPPGameMode::spawnActorBasedOntype(TSubclassOf<AActor> Ac
 		lSettings->ReferenceLatitude, lSettings->ReferenceLongitude, lSettings->ReferenceAltitude,
 		xEnu, yEnu, zEnu);
 
-	// The velocity, when the update has one (the Bullets), in geocentric (ECEF) metres per second: the difference
+	// The velocity, when the update has one, in geocentric (ECEF) metres per second: the difference
 	// between the position one second later and the position, in east, north and up metres per second
 	FVector lVelocity = FVector::ZeroVector;
 	if (Values.exists("Velocity.x") && Values.exists("Velocity.y") && Values.exists("Velocity.z"))
@@ -390,7 +396,7 @@ void AFirstPersonShootCPPGameMode::deadReckonDiscoveredObjects(float DeltaSecond
 	FScopeLock lock(&mDiscoveredObjectMutex);
 
 	// First order dead reckoning (DIS and RPR FPW): each update gives the position and the velocity, and the
-	// entity moves at that velocity until the next update. A Gun, which has no velocity, does not move.
+	// entity moves at that velocity until the next update.
 	for (const TPair<FString, FDiscoveredObject>& lPair : mDiscoveredObject)
 	{
 		AActor* lActor = lPair.Value.Actor.Get();

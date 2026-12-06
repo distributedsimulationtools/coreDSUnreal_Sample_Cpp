@@ -130,6 +130,15 @@
                      "Orientation.Theta" : "Orientation.theta"
                   },
                   {
+                     "VelocityVector.XVelocity" : "Velocity.x"
+                  },
+                  {
+                     "VelocityVector.YVelocity" : "Velocity.y"
+                  },
+                  {
+                     "VelocityVector.ZVelocity" : "Velocity.z"
+                  },
+                  {
                      "WorldLocation.X" : "Location.x"
                   },
                   {
@@ -225,7 +234,7 @@
             {
                "Spatial" : [
                   {
-                     "DeadReckoningAlgorithm" : 1
+                     "DeadReckoningAlgorithm" : 2
                   },
                   {
                      "IsFrozen" : 0
@@ -238,6 +247,15 @@
                   },
                   {
                      "Orientation.Theta" : "Orientation.theta"
+                  },
+                  {
+                     "VelocityVector.XVelocity" : "Velocity.x"
+                  },
+                  {
+                     "VelocityVector.YVelocity" : "Velocity.y"
+                  },
+                  {
+                     "VelocityVector.ZVelocity" : "Velocity.z"
                   },
                   {
                      "WorldLocation.X" : "Location.x"

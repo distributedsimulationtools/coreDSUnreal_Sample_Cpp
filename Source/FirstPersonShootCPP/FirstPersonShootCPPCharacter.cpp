@@ -286,6 +286,18 @@ void AFirstPersonShootCPPCharacter::TickActor(float DeltaTime, enum ELevelTick T
 		lValues["Orientation.theta"] = theta;
 		lValues["Orientation.phi"] = phi;
 
+		// The velocity, in geocentric (ECEF) metres per second, for the dead reckoning of the receivers: the Gun
+		// sends an update once a second, so without it a remote Gun would jump from one position to the next
+		const FVector lLocationInOneSecond = ActorLocation + GetVelocity();
+		double xLater = 0, yLater = 0, zLater = 0;
+		UCoreDSCoordinateConversion::EnuToEcef(lLocationInOneSecond.Y / 100, lLocationInOneSecond.X / 100, lLocationInOneSecond.Z / 100,
+			lSettings->ReferenceLatitude, lSettings->ReferenceLongitude, lSettings->ReferenceAltitude,
+			xLater, yLater, zLater);
+
+		lValues["Velocity.x"] = xLater - x;
+		lValues["Velocity.y"] = yLater - y;
+		lValues["Velocity.z"] = zLater - z;
+
 		//The first argument is the object type, followed a unique identifier, then the values
 		if (Engine) Engine->updateObject(GetFName().ToString(), "Gun", lValues);
 	}

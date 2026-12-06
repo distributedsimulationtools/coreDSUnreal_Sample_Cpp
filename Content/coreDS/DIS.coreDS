@@ -418,6 +418,22 @@
                "DISobject.Entity State" : "Gun"
             },
             {
+               "LinearVelocity" : [
+                  {
+                     "XVelocity" : "Velocity.x"
+                  },
+                  {
+                     "YVelocity" : "Velocity.y"
+                  },
+                  {
+                     "ZVelocity" : "Velocity.z"
+                  }
+               ]
+            },
+            {
+               "DISobject.Entity State" : "Gun"
+            },
+            {
                "LocationInWorldCoordinates" : [
                   {
                      "X" : "Location.x"
@@ -733,7 +749,7 @@
                      "AngularVelocity.ZAngularVelocity" : 0.0
                   },
                   {
-                     "DeadReckoningAlgorithm" : 0
+                     "DeadReckoningAlgorithm" : 2
                   },
                   {
                      "LinearVelocity.LinearAccelerationX" : 0.0
@@ -809,13 +825,13 @@
             {
                "LinearVelocity" : [
                   {
-                     "XVelocity" : 0.0
+                     "XVelocity" : "Velocity.x"
                   },
                   {
-                     "YVelocity" : 0.0
+                     "YVelocity" : "Velocity.y"
                   },
                   {
-                     "ZVelocity" : 0.0
+                     "ZVelocity" : "Velocity.z"
                   }
                ]
             },
