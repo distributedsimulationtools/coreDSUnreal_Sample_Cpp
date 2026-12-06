@@ -40,6 +40,10 @@ AFirstPersonShootCPPProjectile::AFirstPersonShootCPPProjectile()
 	//make this object tickable
 	PrimaryActorTick.bCanEverTick = true;
 
+	//Tick sends the bullet position and velocity once a second, so we don't flood the network: the receivers
+	//dead reckon the bullet between two updates from its velocity
+	PrimaryActorTick.TickInterval = 1.0f;
+
 }
 
 void AFirstPersonShootCPPProjectile::BeginPlay()
@@ -76,10 +80,9 @@ void AFirstPersonShootCPPProjectile::Tick(float DeltaTime)
 	CVariant lValues;
 
 	FVector ActorLocation = GetRootComponent()->GetComponentLocation();
-	FRotator ActorRotation = GetRootComponent()->GetComponentRotation();
+	FVector ActorVelocity = GetVelocity();
 
 	double x = 0, y = 0, z = 0;
-	double psi = 0, theta = 0, phi = 0;
 	UcoreDSSettings* lSettings = const_cast<UcoreDSSettings*>(GetDefault<UcoreDSSettings>());
 	// Unreal centimeters to meters. Unreal X is north and Y is east, as for the heading
 	UCoreDSCoordinateConversion::EnuToEcef(ActorLocation.Y / 100, ActorLocation.X / 100, ActorLocation.Z / 100,
@@ -89,6 +92,18 @@ void AFirstPersonShootCPPProjectile::Tick(float DeltaTime)
 	lValues["Location.x"] = x;
 	lValues["Location.y"] = y;
 	lValues["Location.z"] = z;
+
+	// The velocity, in geocentric (ECEF) metres per second, for the dead reckoning of the receivers: the
+	// difference between the position one second later and the position
+	const FVector lLocationInOneSecond = ActorLocation + ActorVelocity;
+	double xLater = 0, yLater = 0, zLater = 0;
+	UCoreDSCoordinateConversion::EnuToEcef(lLocationInOneSecond.Y / 100, lLocationInOneSecond.X / 100, lLocationInOneSecond.Z / 100,
+		lSettings->ReferenceLatitude, lSettings->ReferenceLongitude, lSettings->ReferenceAltitude,
+		xLater, yLater, zLater);
+
+	lValues["Velocity.x"] = xLater - x;
+	lValues["Velocity.y"] = yLater - y;
+	lValues["Velocity.z"] = zLater - z;
 
 	//The first argument is the object type, followed a unique identifier, then the values
 	if (Engine) Engine->updateObject(GetFName().ToString(), "Bullet", lValues);

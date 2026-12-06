@@ -71,6 +71,9 @@ You can place this code anywhere. For simplicity, the sample does it in the game
    lSettings->SupportedOutputObjects.AddUnique("Bullet.Location.x");
    lSettings->SupportedOutputObjects.AddUnique("Bullet.Location.y");
    lSettings->SupportedOutputObjects.AddUnique("Bullet.Location.z");
+   lSettings->SupportedOutputObjects.AddUnique("Bullet.Velocity.x");
+   lSettings->SupportedOutputObjects.AddUnique("Bullet.Velocity.y");
+   lSettings->SupportedOutputObjects.AddUnique("Bullet.Velocity.z");
 
    //Message your simulator can accept
    lSettings->SupportedOutputMessages.AddUnique("ShotFired.Location.x");
@@ -87,6 +90,9 @@ You can place this code anywhere. For simplicity, the sample does it in the game
    lSettings->SupportedInputObjects.AddUnique("Bullet.Location.x");
    lSettings->SupportedInputObjects.AddUnique("Bullet.Location.y");
    lSettings->SupportedInputObjects.AddUnique("Bullet.Location.z");
+   lSettings->SupportedInputObjects.AddUnique("Bullet.Velocity.x");
+   lSettings->SupportedInputObjects.AddUnique("Bullet.Velocity.y");
+   lSettings->SupportedInputObjects.AddUnique("Bullet.Velocity.z");
 
    //Message your simulator can send
    lSettings->SupportedInputMessages.AddUnique("ShotFired.Location.x");
@@ -95,7 +101,7 @@ You can place this code anywhere. For simplicity, the sample does it in the game
 
    lSettings->SaveConfig();
 
-The "Output" lists hold what the simulator sends and the "Input" lists what it receives. Here, we send and receive a Gun object with a location and an orientation, and a Bullet object with a location. The sample also sends and receives a ShotFired message with a location.
+The "Output" lists hold what the simulator sends and the "Input" lists what it receives. Here, we send and receive a Gun object with a location and an orientation, and a Bullet object with a location and a velocity. The sample also sends and receives a ShotFired message with a location.
 
 The format of object and message names is NAME.PROPERTY. The object or message name is always the part before the first dot.
 
@@ -149,7 +155,7 @@ The first step is to map a protocol object or message to a local object or messa
 .. image:: Doc/Images/DISMappingIn.png
    :alt: DIS Mapping In, object mapping
 
-Then you must map the local properties to the protocol properties. When receiving, we only map the values we are interested in: here, the location and the orientation.
+Then you must map the local properties to the protocol properties. When receiving, we only map the values we are interested in: here, the location and the orientation, and the linear velocity of the Bullets, for their dead reckoning (see `Dead reckoning`_).
 
 The configuration never uses the EntityType to tell a Gun from a Bullet. coreDS supports complex filtering with its Lua scripting engine. To filter the Guns, the "On Data Received" script of the EntityType group is ``FilterGun.lua``: it checks the EntityType and tells coreDS to discard the update when it is not a Gun (``3.1.``, a land life form). ``FilterBullet.lua`` does the same for the Bullets. Scripts are located in ``Content/coreDS/Script``.
 
@@ -180,7 +186,7 @@ Then comes the mapping configuration. To send, we care about the "Mapping Out".
 
 The first step is to map a local object or message to a protocol object or message. The names you defined in the settings are listed in the "+" list. Link each local object or message to a protocol object or message with the drop-down list next to its name.
 
-Then you must map the local properties to the protocol properties. When sending, you must fill the complete structure. Static values can be set at this point. Map Location and Orientation to the local properties.
+Then you must map the local properties to the protocol properties. When sending, you must fill the complete structure. Static values can be set at this point. Map Location and Orientation to the local properties. For the Bullet, also map the linear velocity to ``Velocity`` and set the dead reckoning algorithm to 2 (FPW), so that the receivers move the Bullet between two updates.
 
 .. image:: Doc/Images/DISMappingOut.png
    :alt: DIS Mapping Out
@@ -214,7 +220,7 @@ Then comes the mapping configuration. To receive, we care about the "Mapping In"
 
 The first step is to map a protocol object to a local object: Human to Gun and Munition to Bullet.
 
-Then you must map the local properties to the protocol properties. When receiving, we only map the values we are interested in: here, the location and the orientation of the Spatial attribute.
+Then you must map the local properties to the protocol properties. When receiving, we only map the values we are interested in: here, the location and the orientation of the Spatial attribute, and the velocity vector of the Bullets.
 
 .. image:: Doc/Images/HLAMappingIn.png
    :alt: HLA Mapping In
@@ -226,7 +232,7 @@ First, we must let coreDS know that we want to send the Spatial attribute of the
 
 Then comes the mapping configuration. To send, we care about the "Mapping Out": Gun to Human and Bullet to Munition.
 
-Then you must map the local properties to the protocol properties. When sending, you must fill the complete structure. Static values can be set at this point. Map the location and the orientation of the Spatial attribute to the local properties.
+Then you must map the local properties to the protocol properties. When sending, you must fill the complete structure. Static values can be set at this point. Map the location and the orientation of the Spatial attribute to the local properties. For the Bullet, set the dead reckoning algorithm to 2 (FPW) and map the velocity vector to ``Velocity``.
 
 .. image:: Doc/Images/HLAMappingOut.png
    :alt: HLA Mapping Out
@@ -289,6 +295,9 @@ coreDS Unreal processes the received data, and calls your handlers, when its ste
    {
        Super::Tick(DeltaSeconds);
 
+       // Move the discovered entities along their velocity since their last update (see "Dead reckoning")
+       deadReckonDiscoveredObjects(DeltaSeconds);
+
        if (Engine)
        {
            Engine->step();
@@ -326,7 +335,15 @@ From ``FirstPersonShootCPPProjectile.cpp``:
    lValues["Location.y"] = y;
    lValues["Location.z"] = z;
 
+   // ... the velocity, in geocentric metres per second: the difference between the position one second later and the position
+
+   lValues["Velocity.x"] = xLater - x;
+   lValues["Velocity.y"] = yLater - y;
+   lValues["Velocity.z"] = zLater - z;
+
    if (Engine) Engine->updateObject(GetFName().ToString(), "Bullet", lValues);
+
+The Bullet sends its update once a second (``PrimaryActorTick.TickInterval = 1.0f``), like the Gun, so it does not flood the network: the receivers move it between two updates from its velocity (see `Dead reckoning`_).
 
 Send Message (send a FirePDU or a WeaponFire interaction)
 ---------------------------------------------------------
@@ -388,6 +405,24 @@ The sample also keeps a map of the discovered objects (``spawnActorBasedOntype``
 - The map holds weak pointers (``TWeakObjectPtr``), and each spawned actor tells the game mode when it is destroyed (its ``OnDestroyed`` event), so the map forgets it and the next update of its object spawns a new actor.
 - The received updates move the actor: the sample turns off its movement components, which would make a Gun fall and a Bullet fly away between two updates, and its life span, so a received Bullet stays until its object is removed.
 - A Bullet has no orientation: the orientation is converted only when the update has one, and otherwise the actor is moved without being turned.
+
+Dead reckoning
+~~~~~~~~~~~~~~
+
+The Bullet is updated only once a second, so between two updates, the receivers dead reckon it: they move it along the velocity of its last update (first order, the DIS and RPR FPW algorithm). The sample keeps the velocity of each discovered object, converted from geocentric metres per second to Unreal centimetres per second, and moves the actors at each tick, before ``step`` processes the new updates (``FirstPersonShootCPPGameMode.cpp``):
+
+.. code-block:: cpp
+
+   for (const TPair<FString, FDiscoveredObject>& lPair : mDiscoveredObject)
+   {
+       AActor* lActor = lPair.Value.Actor.Get();
+       if (IsValid(lActor) && !lPair.Value.Velocity.IsZero())
+       {
+           lActor->AddActorWorldOffset(lPair.Value.Velocity * DeltaSeconds, false, nullptr, ETeleportType::TeleportPhysics);
+       }
+   }
+
+The Gun sends no velocity, so it does not move between two updates. The other coreDS Unreal samples dead reckon the received Bullets too, with Automatic Mode.
 - The class of a received Bullet is the projectile class of the default pawn class, so a Bullet can be received while the player has no pawn.
 
 Receive Message (receive a FirePDU or a WeaponFire interaction)

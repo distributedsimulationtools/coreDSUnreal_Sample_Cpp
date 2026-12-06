@@ -25,8 +25,16 @@ public:
 
 private:
 
-	//List of discovered entities: weak pointers, since Unreal can destroy the actors
-	TMap<FString, TWeakObjectPtr<AActor>> mDiscoveredObject;
+	//A discovered entity: its actor (a weak pointer, since Unreal can destroy it) and its velocity, in Unreal
+	//centimetres per second, for its dead reckoning
+	struct FDiscoveredObject
+	{
+		TWeakObjectPtr<AActor> Actor;
+		FVector Velocity = FVector::ZeroVector;
+	};
+
+	//List of discovered entities
+	TMap<FString, FDiscoveredObject> mDiscoveredObject;
 	FCriticalSection mDiscoveredObjectMutex;
 
 	//Callback when the actor of a discovered entity is destroyed
@@ -50,6 +58,9 @@ private:
 
 	//The default object of the default pawn class, for its projectile class and fire sound
 	const class AFirstPersonShootCPPCharacter* getDefaultCharacter() const;
+
+	//Dead reckoning: moves the discovered entities along their velocity between two updates
+	void deadReckonDiscoveredObjects(float DeltaSeconds);
 
 	//Helper function to spawn objects
 	void  spawnActorBasedOntype(TSubclassOf<AActor> ActorType, FCoreDSVariant Values, FString ObjectName);

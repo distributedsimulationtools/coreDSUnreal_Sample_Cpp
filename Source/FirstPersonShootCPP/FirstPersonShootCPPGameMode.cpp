@@ -42,6 +42,9 @@ AFirstPersonShootCPPGameMode::AFirstPersonShootCPPGameMode()
 	lSettings->SupportedOutputObjects.AddUnique("Bullet.Location.x");
 	lSettings->SupportedOutputObjects.AddUnique("Bullet.Location.y");
 	lSettings->SupportedOutputObjects.AddUnique("Bullet.Location.z");
+	lSettings->SupportedOutputObjects.AddUnique("Bullet.Velocity.x");
+	lSettings->SupportedOutputObjects.AddUnique("Bullet.Velocity.y");
+	lSettings->SupportedOutputObjects.AddUnique("Bullet.Velocity.z");
 
 	//Message your simulator can accept
 	lSettings->SupportedOutputMessages.AddUnique("ShotFired.Location.x");
@@ -58,6 +61,9 @@ AFirstPersonShootCPPGameMode::AFirstPersonShootCPPGameMode()
 	lSettings->SupportedInputObjects.AddUnique("Bullet.Location.x");
 	lSettings->SupportedInputObjects.AddUnique("Bullet.Location.y");
 	lSettings->SupportedInputObjects.AddUnique("Bullet.Location.z");
+	lSettings->SupportedInputObjects.AddUnique("Bullet.Velocity.x");
+	lSettings->SupportedInputObjects.AddUnique("Bullet.Velocity.y");
+	lSettings->SupportedInputObjects.AddUnique("Bullet.Velocity.z");
 
 	//Message your simulator can send
 	lSettings->SupportedInputMessages.AddUnique("ShotFired.Location.x");
@@ -164,9 +170,13 @@ void AFirstPersonShootCPPGameMode::discoveredActorDestroyed(AActor* DestroyedAct
 	FScopeLock lock(&mDiscoveredObjectMutex);
 
 	//forget the actor, so the next update of its object spawns a new one
-	if (const FString* lObjectName = mDiscoveredObject.FindKey(DestroyedActor))
+	for (auto lIterator = mDiscoveredObject.CreateIterator(); lIterator; ++lIterator)
 	{
-		mDiscoveredObject.Remove(FString(*lObjectName));
+		if (lIterator.Value().Actor == DestroyedActor)
+		{
+			lIterator.RemoveCurrent();
+			break;
+		}
 	}
 }
 
@@ -190,6 +200,22 @@ void  AFirstPersonShootCPPGameMode::spawnActorBasedOntype(TSubclassOf<AActor> Ac
 	UCoreDSCoordinateConversion::EcefToEnu(Values["Location.x"].toDouble(), Values["Location.y"].toDouble(), Values["Location.z"].toDouble(),
 		lSettings->ReferenceLatitude, lSettings->ReferenceLongitude, lSettings->ReferenceAltitude,
 		xEnu, yEnu, zEnu);
+
+	// The velocity, when the update has one (the Bullets), in geocentric (ECEF) metres per second: the difference
+	// between the position one second later and the position, in east, north and up metres per second
+	FVector lVelocity = FVector::ZeroVector;
+	if (Values.exists("Velocity.x") && Values.exists("Velocity.y") && Values.exists("Velocity.z"))
+	{
+		double xEnuLater = 0, yEnuLater = 0, zEnuLater = 0;
+		UCoreDSCoordinateConversion::EcefToEnu(Values["Location.x"].toDouble() + Values["Velocity.x"].toDouble(),
+			Values["Location.y"].toDouble() + Values["Velocity.y"].toDouble(),
+			Values["Location.z"].toDouble() + Values["Velocity.z"].toDouble(),
+			lSettings->ReferenceLatitude, lSettings->ReferenceLongitude, lSettings->ReferenceAltitude,
+			xEnuLater, yEnuLater, zEnuLater);
+
+		// Meters to Unreal centimeters. Unreal X is north and Y is east, as for the heading
+		lVelocity = FVector(yEnuLater - yEnu, xEnuLater - xEnu, zEnuLater - zEnu) * 100;
+	}
 
 	// Meters to Unreal centimeters
 	xEnu = xEnu * 100;
@@ -219,9 +245,9 @@ void  AFirstPersonShootCPPGameMode::spawnActorBasedOntype(TSubclassOf<AActor> Ac
 	FScopeLock lock(&mDiscoveredObjectMutex);
 
 	//an actor destroyed without telling us (when its level is unloaded, for example) is spawned again
-	if (const TWeakObjectPtr<AActor>* lKnownActor = mDiscoveredObject.Find(ObjectName))
+	if (const FDiscoveredObject* lKnownObject = mDiscoveredObject.Find(ObjectName))
 	{
-		if (!lKnownActor->IsValid())
+		if (!lKnownObject->Actor.IsValid())
 		{
 			mDiscoveredObject.Remove(ObjectName);
 		}
@@ -245,7 +271,7 @@ void  AFirstPersonShootCPPGameMode::spawnActorBasedOntype(TSubclassOf<AActor> Ac
 				if (!mDiscoveredObject.Contains(ObjectName))
 				{
 					//spawn the object
-					mDiscoveredObject.Emplace(ObjectName, lActor);
+					mDiscoveredObject.Emplace(ObjectName, FDiscoveredObject{ lActor, lVelocity });
 
 					//forget the actor when it is destroyed, by us, by its life span or by Unreal
 					lActor->OnDestroyed.AddDynamic(this, &AFirstPersonShootCPPGameMode::discoveredActorDestroyed);
@@ -283,8 +309,10 @@ void  AFirstPersonShootCPPGameMode::spawnActorBasedOntype(TSubclassOf<AActor> Ac
 	}
 	else
 	{
-		//update the position
-		lActor = mDiscoveredObject[ObjectName].Get();
+		//update the position and the velocity
+		FDiscoveredObject& lDiscoveredObject = mDiscoveredObject[ObjectName];
+		lDiscoveredObject.Velocity = lVelocity;
+		lActor = lDiscoveredObject.Actor.Get();
 
 		if (IsValid(lActor))
 		{
@@ -334,7 +362,7 @@ void  AFirstPersonShootCPPGameMode::objectRemoved(FString ObjectName)
 
 	if (mDiscoveredObject.Contains(ObjectName))
 	{
-		AActor *lActor = mDiscoveredObject[ObjectName].Get();
+		AActor *lActor = mDiscoveredObject[ObjectName].Actor.Get();
 
 		mDiscoveredObject.Remove(ObjectName);
 
@@ -351,10 +379,29 @@ void  AFirstPersonShootCPPGameMode::Tick(float DeltaSeconds)
 	Super::Tick(DeltaSeconds);
 
 	// coreDS Unreal
+	// Move the discovered entities along their velocity since their last update
+	deadReckonDiscoveredObjects(DeltaSeconds);
+
 	// Process the received data. The sample calls step itself, so Enable Automatic Step is off in DefaultcoreDS.ini;
 	// with it on, coreDS Unreal would also call step at each tick and process the received data twice.
 	if (Engine)
 	{
 		Engine->step();
+	}
+}
+
+void AFirstPersonShootCPPGameMode::deadReckonDiscoveredObjects(float DeltaSeconds)
+{
+	FScopeLock lock(&mDiscoveredObjectMutex);
+
+	// First order dead reckoning (DIS and RPR FPW): each update gives the position and the velocity, and the
+	// entity moves at that velocity until the next update. A Gun, which has no velocity, does not move.
+	for (const TPair<FString, FDiscoveredObject>& lPair : mDiscoveredObject)
+	{
+		AActor* lActor = lPair.Value.Actor.Get();
+		if (IsValid(lActor) && !lPair.Value.Velocity.IsZero())
+		{
+			lActor->AddActorWorldOffset(lPair.Value.Velocity * DeltaSeconds, false, nullptr, ETeleportType::TeleportPhysics);
+		}
 	}
 }
