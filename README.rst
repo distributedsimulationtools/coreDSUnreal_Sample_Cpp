@@ -1,63 +1,67 @@
-coreUnrealCPP
-=============
+C++ sample
+==========
 
-This is a Sample project to be used with `coreDS Unreal <https://www.ds.tools/products/hla-dis-unreal-engine-4/>`__ and the `Unreal Engine 4 and 5 <https://www.unrealengine.com>`__. You can request a free trial at https://www.ds.tools/contact-us/trial-request/
+This is a sample project to be used with `coreDS Unreal <https://www.ds.tools/products/hla-dis-unreal-engine-4/>`__ and `Unreal Engine <https://www.unrealengine.com>`__ 5.2 or later. You can request a free trial at https://www.ds.tools/contact-us/trial-request/
 
-coreDS Unreal must already be installed and activated to use this project. The project is compatible with the Unreal engine 4.24+ and 5.0+. Please make sure the coreDS Unreal plugin is enabled.
+coreDS Unreal must already be installed and activated to use this project. coreDS Unreal is not enabled by default: the sample's ``FirstPersonShootCPP.uproject`` already enables it (``coreDSModule``).
 
-This sample focuses on using C++ instead of the BluePrint visual programming language. No matter what you will need the UE4 Editor at some point to manage the configuration file. The base project is the FirstPersonShooter sample, C++ mode, provided by Epic Games.
+This sample uses C++ instead of Blueprints. You still need the Unreal Editor to manage the coreDS configuration files. The base project is the First Person template, C++ version, provided by Epic Games.
 
-The Sample project uses the following coreDS concepts:
-Connect
-Disconnect
-Send Update Object (send EntityStatePDU or UpdateAttributeValues, DiscoverObjectInstance) 
-Send Message (send a MunitionDetonationPDU or SendInteraction)
-Receive Update Object (Receive EntityStatePDU or UpdateAttributeValues)
-Receive Message (Receive a MunitionDetonationPDU or SendInteraction)
-Delete Objects (EntityStatePDU timeout or RemoveObjectInstance)
+The sample project uses the following coreDS concepts:
+
+- Connect
+- Disconnect
+- Send Update Object (send EntityStatePDU, or RegisterObjectInstance and UpdateAttributeValues)
+- Send Message (send a FirePDU or a WeaponFire interaction)
+- Receive Update Object (receive EntityStatePDU, or DiscoverObjectInstance and ReflectAttributeValues)
+- Receive Message (receive a FirePDU or a WeaponFire interaction)
+- Delete Objects (EntityStatePDU timeout or RemoveObjectInstance)
 
 Getting started
 ---------------
 
-First, you need to add the required modules to your application. This is done in the FirstPersonShootCPP.build.cs and addingcoreDSActorComponentModule and coreDSSettings to the PublicDependencyModuleNames array.
+First, add the required modules to your application. In ``FirstPersonShootCPP.Build.cs``, ``coreDSActorComponentModule``, ``coreDSSettings`` and ``coreDS`` are added to the PublicDependencyModuleNames array:
 
 .. code-block:: csharp
 
-   PublicDependencyModuleNames.AddRange(new string[] { 
-      "Core",
-      "CoreUObject",
-      "Engine",
-      "InputCore",
-      "coreDSActorComponentModule",
-      "coreDSSettings"
-   });
+   PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine", "InputCore", "coreDSActorComponentModule", "coreDSSettings", "coreDS" });
 
-You must also add the “coreDSModule” to your .uproject file.
+coreDS Unreal must also be enabled in your ``.uproject`` file:
 
-Most functions are included in these header files 
+.. code-block:: json
+
+   "Plugins": [
+       {
+           "Name": "coreDSModule",
+           "Enabled": true
+       }
+   ]
+
+Most functions are declared in these header files:
 
 .. code-block:: cpp
 
    #include "coreDSSettingsClass.h"
-   #include "coreDSBluePrintBPLibrary.h"
    #include "coreDSEngine.h"
+   #include "coreDS_BPCoordinateConversion.h"
 
-The first step is to configure coreDS Unreal to know which objects, object attributes, messages and message parameters your simulator will support. Keep in mind that the names you define are not related to the distributed simulation protocol you plan on using. These names will only be used internally when using BluePrint or the Mapping interface.
+The first step is to tell coreDS Unreal which objects, object attributes, messages and message parameters your simulator supports. The names you define are not related to the distributed simulation protocol you plan to use. They are only used internally, from C++, Blueprints or the mapping interface.
 
-Although you can place the code pretty much where you want, for the sake of simplicity, we added it to the GameModeConstructor (FirstPersonShootCppGameMode.cpp)
+You can place this code anywhere. For simplicity, the sample does it in the game mode constructor (``FirstPersonShootCPPGameMode.cpp``):
 
 .. code-block:: cpp
 
+   // coreDS Unreal
    // create our configuration settings. This could be done through the Editor but in case you want to
    // manage the configure, you can do it here.
-   UcoreDSSettings* lSettings = const_cast<UcoreDSSettings*>(GetDefault());
+   UcoreDSSettings* lSettings = const_cast<UcoreDSSettings*>(GetDefault<UcoreDSSettings>());
 
-   //This will overwrite the values - be careful if you are using the Editor
+   //this will overwrite the values - be careful if you are using the Editor
    lSettings->ReferenceLatitude = 46.8298531;
    lSettings->ReferenceLongitude = -71.2540283;
    lSettings->ReferenceAltitude = 5.0;
 
-   //Object your simulator can accept 
+   //Object your simulator can accept
    lSettings->SupportedOutputObjects.AddUnique("Gun.Location.x");
    lSettings->SupportedOutputObjects.AddUnique("Gun.Location.y");
    lSettings->SupportedOutputObjects.AddUnique("Gun.Location.z");
@@ -73,7 +77,7 @@ Although you can place the code pretty much where you want, for the sake of simp
    lSettings->SupportedOutputMessages.AddUnique("ShotFired.Location.y");
    lSettings->SupportedOutputMessages.AddUnique("ShotFired.Location.z");
 
-   //Object your simulator can send 
+   //Object your simulator can send
    lSettings->SupportedInputObjects.AddUnique("Gun.Location.x");
    lSettings->SupportedInputObjects.AddUnique("Gun.Location.y");
    lSettings->SupportedInputObjects.AddUnique("Gun.Location.z");
@@ -91,444 +95,437 @@ Although you can place the code pretty much where you want, for the sake of simp
 
    lSettings->SaveConfig();
 
-In this particular case, we support sending/receiving a GUN object with Location and Orientation property and a BULLET object with a location. The demo also supports a GunFired message, with a Location property.
+The "Output" lists hold what the simulator sends and the "Input" lists what it receives. Here, we send and receive a Gun object with a location and an orientation, and a Bullet object with a location. The sample also sends and receives a ShotFired message with a location.
 
-The format for Object/Message names is NAME.PROPERTY. The Object/Message name is always the part before the first dot.
+The format of object and message names is NAME.PROPERTY. The object or message name is always the part before the first dot.
 
-The next step is to configure an actual connection with a Distributed Simulation protocol. coreDS supports HLA (High-Level Architecture and DIS (Distributed Interaction Simulation). You can do it either from the UnrealEngine editor or at runtime, from your app, by calling
+``UcoreDSEngine``, the coreDS Unreal engine, is a game instance subsystem. The sample gets it in ``BeginPlay`` and keeps it in its ``Engine`` member:
 
-UcoreDSBluePrintBPLibrary::connect();
+.. code-block:: cpp
 
-You can open the configuration window either by running the game or by clicking on the coreDS toolbar button.
+   Engine = GetGameInstance()->GetSubsystem<UcoreDSEngine>();
 
-This sample comes with some preconfigured settings:
-   DIS: DIS v6
-   HLA_Player1: HLA 1516e with RPRFOM 2.0
-   HLA_Player2: HLA 1516e with RPRFOM 2.0
+The next step is to configure an actual connection with a distributed simulation protocol. coreDS supports HLA (High-Level Architecture) and DIS (Distributed Interactive Simulation).
+
+You can open the configuration window either by running the game or from Tools > Distributed Simulation > coreDS Unreal > Show coreDS UI.
+
+This sample comes with 3 preconfigured configurations, in ``Content/coreDS``:
+
+- ``DIS.coreDS``: DIS v5
+- ``HLA_Player1.coreDS``: HLA 1516e with the RPR FOM 2.0
+- ``HLA_Player2.coreDS``: HLA 1516e with the RPR FOM 2.0
 
 .. image:: Doc/Images/ConfigurationSelection.png
-   :alt: Plugin ConfigurationSelection Screenshot
+   :alt: Configuration selection window
 
-Let’s take a look at each configuration.
+The FOM files are given by name only: the HLA configurations use the RPR FOM shipped with the sample, ``Content/coreDS/RPR_FOM_v2.0_1516-2010.xml``, next to the configurations, and the DIS configuration uses ``DIS_V5_IEEE_1278.1-1995_expert.xml``, shipped with coreDS Unreal in the plugin's ``ThirdParty/coreDS/bin`` folder (``coreDSModule/ThirdParty/coreDS/bin/VC143/x64/Release`` on Windows).
+
+All the coreDS Unreal samples can run at the same time and see each other's entities. Their DIS configurations are DIS 5 on port 3000, exercise 1, listen on every network adapter (``0.0.0.0``) and broadcast to ``255.255.255.255``; each sample has its own Application Number (Automatic Mode 3010, Model Integration 3020 and 3021, First Person Shooter 3030, C++ 3040, Cesium 3050), since two simulators with the same Site and Application Numbers get their entities mixed up. Their HLA configurations join the ``coreDSUnreal`` federation with the RPR FOM 2.0 through the DLC (Dynamic Link Compatible) 1516e plugin, each with its own federate name.
+
+In this sample, the coordinates are converted in C++ (see `Coordinate conversion`_), so the mappings use no conversion script.
+
+Let's take a look at each configuration.
 
 DIS
 ---
 
-For both configurations, it is important to configure the Configured Network Adapter. Click on the dropbox and select your active Network Adapter.
+Configure the network adapter: click the "Network Interface Address" drop-down list and select your active network adapter. Set the destination address for your network too.
 
 .. image:: Doc/Images/DISConnectionConfiguration.png
-   :alt: Plugin DISConnectionConfiguration Screenshot
+   :alt: DIS connection configuration
 
 Receiving
 ~~~~~~~~~
 
-Even if DIS does not explicitly support Subscription, coreDS supports incoming filtering. First, we must let coreDS know that we want to receive the EntityStatePDU and the FirePDU.
+Even if DIS does not explicitly support subscriptions, coreDS supports incoming filtering. First, we must let coreDS know that we want to receive the EntityStatePDU and the FirePDU.
 
 .. image:: Doc/Images/DIS_Receiver_PubSub.png
-   :alt: Plugin DIS_Receiver_PubSub Screenshot
+   :alt: DIS subscription
 
-Then comes the Mapping configuration. Since we are in a receiver, we care about the “Mapping In”
+Then comes the mapping configuration. To receive, we care about the "Mapping In".
 
-The first step is to Map a Local Object/Message to a Protocol Object/Message. As you see, the Names you defined during the Plugin configuration are listed in the “+” list. You can then link the Local Object/Message to a Protocol Object/Message by using the drop-down menu next to the Object/Message name.
-
-.. image:: Doc/Images/DISMappingIn_ObjectMapping.png
-   :alt: Plugin DISMappingIn_ObjectMapping Screenshot
-
-Then you must map the local properties to the protocol properties. Since we are in a receiving mode, we only care about the values we are interested in. In our case, we want to send back to Unreal the Location and the Orientation.
-
-.. image:: Doc/Images/DISMappingIn_WithChoice.png
-   :alt: Plugin DISMappingIn_WithChoice Screenshot
-
-Finally, we are receiving coordinates in Geocentric format, which Unreal doesn’t like. We could convert the coordinates from within Unreal but by doing so, it will be harder to switch to a different Distributed Simulation Protocol. To keep all the configuration available at runtime, we use an embedded Lua scripting engine to convert from Geocentric to flat coordinates centred around a given Lat/Long.
+The first step is to map a protocol object or message to a local object or message. The names you defined in the settings are listed in the drop-down list next to each protocol object or message: link Entity State to Gun and to Bullet, and Fire to ShotFired.
 
 .. image:: Doc/Images/DISMappingIn.png
-   :alt: Plugin DISMappingIn Screenshot
+   :alt: DIS Mapping In, object mapping
 
-Below is the script that converts from Geocentric to local coordinates. Scripts are located in /Content/coreDS/Scripts
+Then you must map the local properties to the protocol properties. When receiving, we only map the values we are interested in: here, the location and the orientation.
+
+The configuration never uses the EntityType to tell a Gun from a Bullet. coreDS supports complex filtering with its Lua scripting engine. To filter the Guns, the "On Data Received" script of the EntityType group is ``FilterGun.lua``: it checks the EntityType and tells coreDS to discard the update when it is not a Gun (``3.1.``, a land life form). ``FilterBullet.lua`` does the same for the Bullets. Scripts are located in ``Content/coreDS/Script``.
 
 .. code-block:: lua
 
-   require("lla2ecef")  -- include functions to convert from Lat/Log to geocentric
-   require("ReferenceLatLongAlt") -- Include the Center Lat/Long
+   require("__concatenateEntityType")
 
-   lastPositionX = 0 -- Last received position, used by the Orientation conversion script
-   lastPositionY = 0
-   lastPositionZ = 0
-
-   function convertPositionFromDIS()  --same function name as the filename
-       lastPositionX = DSimLocal.X
-       lastPositionY = DSimLocal.Y
-       lastPositionZ = DSimLocal.Z
-
-       -- Since we are working over a fairly small part of the planet, we can assume a flat surface
-       --Convert lat/long to geocentric
-       tempx, tempy, tempz = lla2ecef(referenceOffset_Lat , referenceOffset_Long , referenceOffset_Alt )
-
-       DSimLocal.X = (tempx - DSimLocal.X)  -- offset to the local coordinates
-       DSimLocal.Y = (tempy - DSimLocal.Y)
-       DSimLocal.Z = (tempz - DSimLocal.Z)
+   function startswith(text, prefix)
+       return text:find(prefix, 1, true) == 1
    end
 
-You might have noticed that nowhere during the configuration process with use the Entity Kind to distinguish between a GUN and a BULLET. coreDS supports complex filtering by leveraging the LUA scripting engine. To filter the GUNs, we’ve created a simple script, FilterGun.lua, which will check the EntityKind and instruct coreDS to discard the mapping if this is not the correct type.
+   function FilterGun (value)
+      -- Keeps the entity types starting with 3.1 (life forms), discards everything else
 
-.. image:: Doc/Images/DISMappingIn_Filter.png
-   :alt: Plugin DIS_MappingIn Filter Screenshot
+      local entitykind = __concatenateEntityType(value)
 
-.. code-block:: lua
-
-   function FilterGun()
-       -- Available variables
-       -- DSimLocal.Category
-       -- DSimLocal.CountryCode
-       -- DSimLocal.Domain.Category
-       -- DSimLocal.Domain.CountryCode
-       -- DSimLocal.Domain.DomainDiscriminant
-       -- DSimLocal.EntityKind
-       -- DSimLocal.Extra
-       -- DSimLocal.On Data Received
-       -- DSimLocal.Specific
-       -- DSimLocal.Subcategory
-       
-     if((DSimLocal.EntityKind == "3") ~= true) then
-           DeleteValues = 1;
-       end
+      if(startswith(entitykind, "3.1.") ~= true) then
+         discardUpdate()
+      end
    end
 
 Sending
 ~~~~~~~
 
-Then, we must let coreDS know that we want to send the EntityStatePDU and the FirePDU.
+Then, we must let coreDS know that we want to send the EntityStatePDU and the FirePDU. They are on the same Publication and Subscription tab as the received PDUs (see the screenshot above).
 
-.. image:: Doc/Images/DIS_Sender_PubSub.png
-   :alt: Plugin DIS_Sender_PubSub Screenshot
+Then comes the mapping configuration. To send, we care about the "Mapping Out".
 
-Then comes the Mapping configuration. Since we are in a Sender, we care about the “Mapping Out”
+The first step is to map a local object or message to a protocol object or message. The names you defined in the settings are listed in the "+" list. Link each local object or message to a protocol object or message with the drop-down list next to its name.
 
-The first step is to Map a Local Object/Message to a Protocol Object/Message. As you see, the Names you defined during the Plugin configuration are listed in the “+” list. You can then link the Local Object/Message to a Protocol Object/Message by using the dropbox next to the Object/Message name.
-
-Then you must map the local properties to the protocol properties. Since we are in a Sender mode, we must fill the complete structure. Static values can be set at this point. We will map Location and Orientation to local properties.
-
-Finally, we are sending coordinates in local format, which DIS doesn’t like. We could convert the coordinates from within Unreal but by doing so, it will be harder to switch to a different Distributed Simulation Protocol. To keep all the configuration available at runtime, we use the embedded Lua scripting engine to convert from flat coordinates, centered around a given Lat/Long, to Geocentric.
+Then you must map the local properties to the protocol properties. When sending, you must fill the complete structure. Static values can be set at this point. Map Location and Orientation to the local properties.
 
 .. image:: Doc/Images/DISMappingOut.png
-   :alt: Plugin DISMappingOut Screenshot
-
-As for outgoing values, you must set a conversion script to convert from the local coordinates to geocentric coordinates. Scripts are located in /Content/coreDS/Scripts.
+   :alt: DIS Mapping Out
 
 HLA
 ---
 
-For both configurations, it is important to have a valid FOM File. The sample provides an RPRFOM 2.0 compliant FOM file, located in /Config. Although this sample is configured to use an RPRFOM-based FOM file, you can load the FOM file of your choice.
+For both configurations, you need a valid FOM file. The sample provides an RPR FOM 2.0 compliant FOM file, ``Content/coreDS/RPR_FOM_v2.0_1516-2010.xml``. Although this sample is configured for the RPR FOM, you can load the FOM file of your choice.
 
 .. image:: Doc/Images/HLAConnectionConfiguration.png
-   :alt: Plugin HLAConnectionConfiguration Screenshot
+   :alt: HLA federate parameters
 
-coreDS supports a wide range of RTIs, from the legacy DMSO RTI (HLA 1.3) to HLA 1516e compliant RTI like the Pitch RTI or MAK RTI. The complete list of supported RTI can be found here https://www.ds.tools/products/coreds/detailed-features-list/
+coreDS supports a wide range of RTIs, from the legacy DMSO RTI (HLA 1.3) to HLA 1516e compliant RTIs like the Pitch RTI or the MAK RTI. The complete list of supported RTIs can be found at https://www.ds.tools/products/coreds/detailed-features-list/
 
-If you are using the default configuration, you must select an HLA-Evolved compliant RTI.
+If you are using the default configuration, you must select an HLA Evolved (1516e) compliant RTI.
 
 .. image:: Doc/Images/HLAConnectionRTISettings.png
-   :alt: Plugin HLAConnectionRTISettings Screenshot
+   :alt: HLA RTI settings
 
-Sending
-~~~~~~~
-
-First, we must let coreDS know that we want to receive the Statial attribute from a LifeForm and the WeaponFire interaction.
-
-.. image:: Doc/Images/HLA_Receiver_PubSub.png
-   :alt: Plugin HLA_Receiver_PubSub Screenshot
-
-Then comes the Mapping configuration. Since we are in a receiver, we care about the “Mapping In”
-
-The first step is to Map a Local Object/Message to a Protocol Object/Message. As you see, the Names you defined during the Plugin configuration are listed in the “+” list. You can then link the Local Object/Message to a Protocol Object/Message by using the dropbox next to the Object/Message name.
-
-Then you must map the local properties to the protocol properties. Since we are in a receiving mode, we only care about the values we are interested in. In our case, we want to send back to Unreal the Location and the Orientation from the Spatial attribute.
-
-Finally, we are receiving coordinates in Geocentric format, which Unreal doesn’t like. We could convert the coordinates from within Unreal but by doing so, it would be harder to switch to a different Distributed Simulation Protocol. To keep all the configuration available at runtime, we use the embedded Lua scripting engine to convert from Geocentric to flat coordinates centred around a given Lat/Long.
-
-.. image:: Doc/Images/HLAMappingIn_ObjectMapping.png
-   :alt: Plugin HLAMappingIn_ObjectMapping Screenshot
-
-Below is the script that converts from Geocentric to local coordinates. Scripts are located in /Content/coreDS/Scripts
-
-.. code-block:: lua
-
-   angleConversions = require("angleConversions")
-   require("ecef2lla") -- include functions to convert from Lat/Log to geocentric
-   require("lla2ecef") -- include functions to convert from geocentric to Lat/Log
-   require("ReferenceLatLongAlt") --Include the center Lat/Long
-
-   function convertPositionFromHLA()  --same function name as the filename
-
-   --convert orientation
-       latTemp, lonTemp, discard = ecef2lla(DSimLocal.WorldLocation.X,DSimLocal.WorldLocation.Y,DSimLocal.WorldLocation.Z)
-
-       local lat = math.rad(latTemp)  --converting to rad because function requires rad
-       local lon = math.rad(lonTemp)
-
-       local psi =  DSimLocal.Orientation.Psi-- roll
-       local theta = DSimLocal.Orientation.Theta--pitch
-       local phi = DSimLocal.Orientation.Phi --yaw
-
-       DSimLocal.Orientation.Psi =  angleConversions.getOrientationFromEuler(lat, lon, psi, theta)
-       DSimLocal.Orientation.Theta = angleConversions.getPitchFromEuler(lat, lon, psi, theta)
-       DSimLocal.Orientation.Phi = angleConversions.getRollFromEuler(lat, lon, psi, theta, phi)
-
-   --- convert position
-       -- Since we are working over a fairly small part of the planet, we can assume a flat surface
-       --Convert lat/long to geocentric
-       tempx, tempy, tempz = lla2ecef(referenceOffset_Lat , referenceOffset_Long , referenceOffset_Alt )
-
-       --Offset the coordinate to the local area
-       DSimLocal.WorldLocation.X = (DSimLocal.WorldLocation.X - tempx)
-       DSimLocal.WorldLocation.Y = (DSimLocal.WorldLocation.Y - tempy)
-       DSimLocal.WorldLocation.Z = (DSimLocal.WorldLocation.Z - tempz)
-   end
+The HLA configurations of this sample map the Gun and Bullet objects. They do not map the ShotFired message.
 
 Receiving
 ~~~~~~~~~
 
-First, we must let coreDS know that we want to send the Statial attribute from a LifeForm and the WeaponFire interaction.
+First, we must let coreDS know that we want to receive the Spatial attribute of HLAobjectRoot.BaseEntity.PhysicalEntity.Lifeform.Human and HLAobjectRoot.BaseEntity.PhysicalEntity.Munition.
 
-.. image:: Doc/Images/DIS_Sender_PubSub.png
-   :alt: Plugin DIS_Sender_PubSub Screenshot
+.. image:: Doc/Images/HLA_Receiver_PubSub.png
+   :alt: HLA publication and subscription
 
-Then comes the Mapping configuration. Since we are in a Sender, we care about the “Mapping Out”
+Then comes the mapping configuration. To receive, we care about the "Mapping In".
 
-The first step is to Map a Local Object/Message to a Protocol Object/Message. As you see, the Names you defined during the Plugin configuration are listed in the “+” list. You can then link the Local Object/Message to a Protocol Object/Message by using the dropbox next to the Object/Message name.
+The first step is to map a protocol object to a local object: Human to Gun and Munition to Bullet.
 
-Then you must map the local properties to the protocol properties. Since we are in a Sender mode, we must fill the complete structure. Static
-values can be set at this point. We will map Location and Orientation to local properties.
+Then you must map the local properties to the protocol properties. When receiving, we only map the values we are interested in: here, the location and the orientation of the Spatial attribute.
 
-Finally, we are sending coordinates in local format, which is not compliant with the RPRFOM Spatial attribute format. We could convert the
-coordinates from within Unreal but by doing so, it will be harder to switch to a different Distributed Simulation Protocol. To keep all the
-configurations editable are runtime, we use the embedded Lua scripting engine to convert from flat coordinates, centred around a given Lat/Long, to
-Geocentric.
+.. image:: Doc/Images/HLAMappingIn.png
+   :alt: HLA Mapping In
+
+Sending
+~~~~~~~
+
+First, we must let coreDS know that we want to send the Spatial attribute of the same object classes (see the publication and subscription screenshot above).
+
+Then comes the mapping configuration. To send, we care about the "Mapping Out": Gun to Human and Bullet to Munition.
+
+Then you must map the local properties to the protocol properties. When sending, you must fill the complete structure. Static values can be set at this point. Map the location and the orientation of the Spatial attribute to the local properties.
 
 .. image:: Doc/Images/HLAMappingOut.png
-   :alt: Plugin HLAMappingOut Screenshot
+   :alt: HLA Mapping Out
 
-As for outgoing values, you must set a conversion script to convert from the local coordinates to geocentric coordinates. Scripts are located in /Content/coreDS/Scripts.
+Coordinate conversion
+---------------------
+
+DIS and the RPR FOM use geocentric (ECEF) coordinates in metres. Unreal uses a flat world in centimetres. In this sample, X is north and Y is east. The sample converts the coordinates in C++ with ``UCoreDSCoordinateConversion``, around the reference latitude, longitude and altitude of the Scene settings.
+
+When sending, Unreal centimetres are divided by 100 and the east and north axes are passed to ``EnuToEcef`` (``FirstPersonShootCPPCharacter.cpp``):
+
+.. code-block:: cpp
+
+   UcoreDSSettings* lSettings = const_cast<UcoreDSSettings*>(GetDefault<UcoreDSSettings>());
+
+   // Unreal centimeters to meters. Unreal X is north and Y is east, as for the heading
+   UCoreDSCoordinateConversion::EnuToEcef(ActorLocation.Y / 100, ActorLocation.X / 100, ActorLocation.Z / 100,
+       lSettings->ReferenceLatitude, lSettings->ReferenceLongitude, lSettings->ReferenceAltitude,
+       x, y, z);
+
+When receiving, the ``EcefToEnu`` result is multiplied by 100, and its north and east axes become Unreal X and Y (``FirstPersonShootCPPGameMode.cpp``):
+
+.. code-block:: cpp
+
+   UCoreDSCoordinateConversion::EcefToEnu(Values["Location.x"].toDouble(), Values["Location.y"].toDouble(), Values["Location.z"].toDouble(),
+       lSettings->ReferenceLatitude, lSettings->ReferenceLongitude, lSettings->ReferenceAltitude,
+       xEnu, yEnu, zEnu);
+
+   // Meters to Unreal centimeters
+   xEnu = xEnu * 100;
+   yEnu = yEnu * 100;
+   zEnu = zEnu * 100;
+
+   // ...
+
+   // Unreal X is north and Y is east, as for the heading
+   FVector lNewLocation(yEnu, xEnu, zEnu);
+
+The orientation is converted with ``UCoreDSCoordinateConversion::HeadingPitchRollToEuler`` and ``EulerToHeadingPitchRoll``.
 
 Connect
 -------
 
-At some point, you must instruct your simulator to connect to the Distributed Simulation system (either HLA or DIS). When using DIS, a UDP socket will be created. When using HLA, a connection to the RTI will be attempted. If supported by the HLA version you are using, a call to connect() will be made, followed by a call to createFederationExecution (this call can be disabled from the HLA configuration) and joinFederationExecution. Once we have joined the Federation, we then set the various required states like time management, publish/subscribe, etc.
+At some point, your simulator must connect to the distributed simulation (HLA or DIS). With DIS, a UDP socket is created. With HLA, a connection to the RTI is attempted: if supported by the HLA version you are using, connect() is called, followed by createFederationExecution (this call can be disabled in the HLA configuration) and joinFederationExecution. Once the federation is joined, the required states, such as time management and publication and subscription, are set.
 
-The easiest way to do that is by calling the connection function
+By default, coreDS Unreal connects when the game starts ("Connect On Start" in the Runtime category of the coreDS settings), which is what this sample does. To connect yourself, turn that setting off and call:
 
 .. code-block:: cpp
 
-   UcoreDSBluePrintBPLibrary::connect();
+   Engine->connect();
+
+Step
+----
+
+coreDS Unreal processes the received data, and calls your handlers, when its step function runs. By default, it calls it at each tick ("Enable Automatic Step" in the Runtime category of the coreDS settings). This sample calls it itself, in the game mode's ``Tick``, so its ``DefaultcoreDS.ini`` turns that setting off (``EnableAutomaticStep=False``); with both, the received data would be processed twice at each tick:
+
+.. code-block:: cpp
+
+   void  AFirstPersonShootCPPGameMode::Tick(float DeltaSeconds)
+   {
+       Super::Tick(DeltaSeconds);
+
+       if (Engine)
+       {
+           Engine->step();
+       }
+   }
 
 Disconnect
 ----------
 
-When disconnecting, a DIS configuration will close the socket. HLA will call resignFederationExecution and destroyFederationExecution.
+When disconnecting, a DIS configuration closes the socket. HLA calls resignFederationExecution and destroyFederationExecution. The sample disconnects in the game mode's ``EndPlay``:
 
 .. code-block:: cpp
 
-   UcoreDSBluePrintBPLibrary::disconnect();
+   // coreDS Unreal
+   if (Engine) Engine->disconnect();
 
-Send Update Object (send EntityStatePDU or UpdateAttributeValues, DiscoverObjectInstance)
------------------------------------------------------------------------------------------
+Send Update Object (send EntityStatePDU or UpdateAttributeValues)
+-----------------------------------------------------------------
 
-Sending an Object Update is fairly simple. You first have to build an array of <Name, Value> pairs then use the SendUpdateObject block. All names must match the names configured in the coreDS Unreal plugin.
+To send an object update, fill a ``CVariant`` with the values (it converts to the ``FCoreDSVariant`` that ``updateObject`` takes), then call ``updateObject`` with a unique object name, the object type and the values. All names must match the names configured in the coreDS Unreal settings.
 
-When using HLA, if this is the first call using that object type, registerObjectInstance will be called, followed by UpdateObjectAttributeValues.
+With HLA, the first call for an object registers it (registerObjectInstance), and each call sends updateAttributeValues.
 
-When using DIS, an EntityStatePDU will be sent.
+With DIS, an EntityStatePDU is sent.
 
-.. code-block:: cpp
-
-       TArray< FKeyVariantPair > lValues;
-
-       lValues.Add(FKeyVariantPair("Location.x", ActorLocation.X));
-       lValues.Add(FKeyVariantPair("Location.y", ActorLocation.Y));
-       lValues.Add(FKeyVariantPair("Location.z", ActorLocation.Z));
-
-       UcoreDSEngine::updateObject("Bullet", lValues);
-
-Send Message (send a MunitionDetonationPDU or SendInteraction)
---------------------------------------------------------------
-
-Sending a message is fairly simple. You first have to build an array of <Name, Value> pairs then use the SendMessage block. All names must match the names configured in the coreDS Unreal plugin.
-
-When using HLA, a call to SendInteraction will be made.
-
-When using DIS, a FirePDU will be sent.
+From ``FirstPersonShootCPPProjectile.cpp``:
 
 .. code-block:: cpp
 
-       // coreDS Unreal
-       // Send the WeaponFire message
-       TArray< FKeyVariantPair > lValues;
+   CVariant lValues;
 
-       lValues.Add(FKeyVariantPair("Location.x", ActorLocation.X));
-       lValues.Add(FKeyVariantPair("Location.y", ActorLocation.Y));
-       lValues.Add(FKeyVariantPair("Location.z", ActorLocation.Z));
+   // ... x, y, z converted with EnuToEcef, see "Coordinate conversion"
 
-       UcoreDSEngine::sendMessage("ShotFired", lValues);
+   lValues["Location.x"] = x;
+   lValues["Location.y"] = y;
+   lValues["Location.z"] = z;
 
-Receive Update Object (Receive EntityStatePDU or UpdateAttributeValues)
------------------------------------------------------------------------
+   if (Engine) Engine->updateObject(GetFName().ToString(), "Bullet", lValues);
 
-If you want to receive Object updates, you must first register an ObjectUpdateHandler. The registration must be done using the object name used in the coreDS Unreal plugin configuration:
+Send Message (send a FirePDU or a WeaponFire interaction)
+---------------------------------------------------------
 
-In C++, this is a three-step process
+Sending a message works the same way: fill the values, then call ``sendMessage``. All names must match the names configured in the coreDS Unreal settings.
 
-1) Declare the delegate and bind the callback function.
+With HLA, an interaction is sent.
 
-.. code-block:: cpp
+With DIS, a FirePDU is sent.
 
-   FObjectUpdateHandler lObjectUpdateHandlerForGuns;
-   lObjectUpdateHandlerForGuns.BindUFunction(this, "gunUpdated");
-
-2) Register the callback to an update object event
+From ``FirstPersonShootCPPCharacter.cpp``:
 
 .. code-block:: cpp
 
-   UcoreDSEngine::registerObjectUpdateHandler("Gun", lObjectUpdateHandlerForGuns);
+   CVariant lValues;
 
-3) Define and fill the “gunUpdated” function. Values are received in a list of value pairs. Each pair consists of the value name, as defined in the mapping and the value as a string. ObjectName is the unique object identifier
+   // ... x, y, z converted with EnuToEcef, see "Coordinate conversion"
+
+   lValues["Location.x"] = x;
+   lValues["Location.y"] = y;
+   lValues["Location.z"] = z;
+
+   if (Engine) Engine->sendMessage("ShotFired", lValues);
+
+Receive Update Object (receive EntityStatePDU or ReflectAttributeValues)
+------------------------------------------------------------------------
+
+To receive object updates, register an object update handler for an object name of the coreDS Unreal settings.
+
+In C++, this is a three-step process:
+
+#. Declare the delegate and bind the callback function.
+
+   .. code-block:: cpp
+
+      //New gun position received
+      FObjectUpdateHandler lObjectUpdateHandlerForGuns;
+      lObjectUpdateHandlerForGuns.BindUFunction(this, "gunUpdated");
+
+#. Register the callback for the object type.
+
+   .. code-block:: cpp
+
+      Engine->registerObjectUpdateHandler("Gun", lObjectUpdateHandlerForGuns);
+
+#. Define the ``gunUpdated`` function, declared as a ``UFUNCTION()``. The values are received in an ``FCoreDSVariant``, indexed by the names of the mapping. ``ObjectName`` is the unique object identifier.
+
+   .. code-block:: cpp
+
+      void  AFirstPersonShootCPPGameMode::gunUpdated(FCoreDSVariant Values, FString ObjectName)
+      {
+          spawnActorBasedOntype(DefaultPawnClass, Values, ObjectName);
+      }
+
+Then, each time a Gun is received, ``gunUpdated`` is called.
+
+The sample also keeps a map of the discovered objects (``spawnActorBasedOntype``). If the object name is not in the map yet, a new actor is spawned; otherwise, the existing actor is updated. You will most likely need to adapt that part to your requirements. A few points the sample takes care of:
+
+- The map holds weak pointers (``TWeakObjectPtr``), and each spawned actor tells the game mode when it is destroyed (its ``OnDestroyed`` event), so the map forgets it and the next update of its object spawns a new actor.
+- The received updates move the actor: the sample turns off its movement components, which would make a Gun fall and a Bullet fly away between two updates, and its life span, so a received Bullet stays until its object is removed.
+- A Bullet has no orientation: the orientation is converted only when the update has one, and otherwise the actor is moved without being turned.
+- The class of a received Bullet is the projectile class of the default pawn class, so a Bullet can be received while the player has no pawn.
+
+Receive Message (receive a FirePDU or a WeaponFire interaction)
+---------------------------------------------------------------
+
+To receive a message, register a message update handler. The strategy is the same:
 
 .. code-block:: cpp
 
-   void  AFirstPersonShootCPPGameMode::gunUpdated(const TArray< FKeyVariantPair > &Values, FString ObjectName)
-   {
-       ...
-   }
-
-Then, each time an object of the register type is received, the GunMoved event will be triggered.
-
-In this particular case, we also added some logic to keep a list of discovered objects in Unreal. We first look into a map if the discovered object name already exists on the map. If not, a new Actor is spawned, else the Actor instance is updated. That part will most likely need to be updated based on your particular requirements.
-
-Receive Message (Receive a MunitionDetonationPDU or SendInteraction)
---------------------------------------------------------------------
-
-If you want to receive a message, you must first register a MessageReceivedHandler. The strategy is the same:
+   // WeaponFire message received
+   FMessageUpdateHandler lMessageUpdateHandlerWeaponFire;
+   lMessageUpdateHandlerWeaponFire.BindUFunction(this, "shotFiredMessageReceived");
 
 .. code-block:: cpp
 
-       // WeaponFire message received
-       FMessageUpdateHandler lMessageUpdateHandlerWeaponFire;
-       lMessageUpdateHandlerWeaponFire.BindUFunction(this, "shotFiredMessageReceived");
-
-.. code-block:: cpp
-
-       ///Register a callback to a message is received
-       UcoreDSEngine::registerMessageUpdateHandler("ShotFired", lMessageUpdateHandlerWeaponFire);
+   ///Register a callback to a message is received
+   Engine->registerMessageUpdateHandler("ShotFired", lMessageUpdateHandlerWeaponFire);
 
 .. code-block:: cpp
 
    //Play a sound when the ShotFired message is received
-   void  AFirstPersonShootCPPGameMode::shotFiredMessageReceived(const  TArray< FKeyVariantPair > &Values)
+   void  AFirstPersonShootCPPGameMode::shotFiredMessageReceived(FCoreDSVariant Values)
    {
-       //find the Character instance so we can play the fire sound
-       AFirstPersonShootCPPCharacter* myCharacter = Cast<AFirstPersonShootCPPCharacter>(GetWorld()->GetFirstPlayerController()->GetPawn());
-
-       // try and play the sound if specified
-       if (myCharacter != NULL && myCharacter->FireSound != NULL)
+       //the fire sound of the default pawn
+       const AFirstPersonShootCPPCharacter* lDefaultCharacter = getDefaultCharacter();
+       if (lDefaultCharacter == nullptr || lDefaultCharacter->FireSound == nullptr)
        {
-           UGameplayStatics::PlaySoundAtLocation(this, myCharacter->FireSound, myCharacter->GetActorLocation());
+           return;
+       }
+
+       //played at the local pawn when there is one (there may be none: not spawned yet, or dead)
+       const APlayerController* lPlayerController = GetWorld()->GetFirstPlayerController();
+       const APawn* lPawn = lPlayerController ? lPlayerController->GetPawn() : nullptr;
+       if (lPawn != nullptr)
+       {
+           UGameplayStatics::PlaySoundAtLocation(this, lDefaultCharacter->FireSound, lPawn->GetActorLocation());
+       }
+       else
+       {
+           UGameplayStatics::PlaySound2D(this, lDefaultCharacter->FireSound);
        }
    }
 
 Delete Objects (deleteObjectInstance)
 -------------------------------------
 
-If you are using DIS, at some point, you have to let coreDS know that a given object is no longer active; otherwise, coreDS will continue to send the keep-alive packet. For HLA users, the concept is more straightforward since you have to actively delete the Object from the federation.
+With DIS, you must tell coreDS when an object is no longer active; otherwise, coreDS keeps sending its keep-alive updates. With HLA, the object must be deleted from the federation. The sample deletes its objects when the actor is destroyed:
 
 .. code-block:: cpp
 
-   UcoreDSBluePrintBPLibrary::deleteObject(<Unique Object Identifier>);
+   if (Engine) Engine->deleteObject(GetFName().ToString());
 
 Detect Deleted Objects (EntityStatePDU timeout or RemoveObjectInstance)
 -----------------------------------------------------------------------
 
-At this point, you most likely understood how coreDS Unreal works! Let’s add a handler when objects are removed from the Distributed Simulation system. When using DIS, this happens when the EntityStatePDU is not updated for the last 5 seconds (or the configuration value in DIS 7). With HLA, the handler is called when a removeObjectInstance callback is received.
+Let's add a handler for objects removed from the distributed simulation. With DIS, this happens when the EntityStatePDU of an object has not been received for 5 seconds (or the configured value in DIS 7). With HLA, the handler is called when a removeObjectInstance callback is received.
 
-Same as before, we first declare a delegate
-
-.. code-block:: cpp
-
-       // An object has been removed
-       FObjectRemovedHandler lObjectRemovedHandler;
-       lObjectRemovedHandler.BindUFunction(this, "objectRemoved");
-
-Then we bind it to coreDS Unreal, for each given object type
+As before, we first declare a delegate:
 
 .. code-block:: cpp
 
-       ///Register a callback to an object removed
-       UcoreDSEngine::registerObjectRemovedHandler("Gun", lObjectRemovedHandler);
-       UcoreDSEngine::registerObjectRemovedHandler("Bullet", lObjectRemovedHandler);
+   // An object has been removed
+   FObjectRemovedHandler lObjectRemovedHandler;
+   lObjectRemovedHandler.BindUFunction(this, "objectRemoved");
 
-Finally, we can define the function
+Then we register it for each object type:
+
+.. code-block:: cpp
+
+   ///Register a callback to an object removed
+   Engine->registerObjectRemovedHandler("Gun", lObjectRemovedHandler);
+   Engine->registerObjectRemovedHandler("Bullet", lObjectRemovedHandler);
+
+Finally, we define the function, declared as a ``UFUNCTION()``:
 
 .. code-block:: cpp
 
    void  AFirstPersonShootCPPGameMode::objectRemoved(FString ObjectName)
 
-Blueprint locations
-===================
+It takes the object out of the map of the discovered objects and destroys its actor (``Destroy()``).
 
-Everything related to receiving objects and messages(interactions) is located in FirstPersonShootCPPGameMode.cpp.
+Source code locations
+---------------------
 
-Logic related to sending the GUN location is within FirstPersonShootCPPCharacter.cpp.
+Everything related to receiving objects and messages is in ``FirstPersonShootCPPGameMode.cpp``.
 
-Logic related to sending the FIRE message and updating the BULLET position is located in the FirstPersonShootCPPProjectile.cpp.
+Sending the Gun location and the ShotFired message is in ``FirstPersonShootCPPCharacter.cpp``.
 
-Most changes are prefixed by “coreDS Unreal”.
+Sending the Bullet location is in ``FirstPersonShootCPPProjectile.cpp``.
 
-Overwriting to ErrorMessage handler
------------------------------------
+Most changes are marked with a "coreDS Unreal" comment.
 
-This block allows overwriting the default behaviour of displaying the errors in the upper left side of the screen. In some cases, you might want to handle errors in a different UI.
+Overriding the error message handler
+------------------------------------
 
-1) Deletegate
+By default, errors are displayed in the upper left corner of the screen. Register an error handler to show them in a different UI.
 
-.. code-block:: cpp
+#. Declare the delegate.
 
-   FErrorReceivedHandler lErrorHandler;
-   lErrorHandler.BindUFunction(this, "printErrorDelegate");
+   .. code-block:: cpp
 
-2) Register the callback to coreDS Unreal
+      FErrorReceivedHandler lErrorHandler;
+      lErrorHandler.BindUFunction(this, "printErrorDelegate");
 
-.. code-block:: cpp
+#. Register the callback with coreDS Unreal.
 
-   ///Register a callback to report an error
-   UcoreDSEngine::registerErrorReceivedHandler(lErrorHandler);
+   .. code-block:: cpp
 
-3) Define the functions
+      ///Register a callback to report an error
+      Engine->registerErrorReceivedHandler(lErrorHandler);
 
-.. code-block:: cpp
+#. Define the function, declared as a ``UFUNCTION()``.
 
-   void AFirstPersonShootCPPGameMode::printErrorDelegate(FString Message, int Errorcode)
-   {
-       GEngine->AddOnScreenDebugMessage(-1, 5.f, FColor::Red, *Message);
-       UE_LOG(LogClass, Log, TEXT("coreDS: %s"), *Message);
-   }
+   .. code-block:: cpp
+
+      void AFirstPersonShootCPPGameMode::printErrorDelegate(FString Message, int Errorcode)
+      {
+          GEngine->AddOnScreenDebugMessage(-1, 5.f, FColor::Red, *Message);
+          UE_LOG(LogClass, Log, TEXT("coreDS: %s"), *Message);
+      }
 
 Setting your origin
 -------------------
 
-The Unreal coordinate system, basically a rectangle, needs to be converted to be sent to DIS and HLA (RPR-FOM). To do that, coreDS Unreal provides an easy mechanism.
+The Unreal world is flat, so its coordinates must be converted for DIS and HLA (RPR FOM). The conversion is centred on a reference location.
 
-To set your project origin coordinates (lat/lon), go to “Project Settings”, then “coreDS”:
+To set it, go to Edit > Project Settings > Plugins > coreDS and set "Reference Latitude", "Reference Longitude" and "Reference Altitude" in the Scene category.
 
 .. image:: Doc/Images/ConfigurationSceneLatLon.png
-   :alt: ConfigurationSceneLatLon Screenshot
+   :alt: Scene settings
 
-This can also be done via code using
+This can also be done in code, as the sample does in its game mode constructor:
 
 .. code-block:: cpp
 
-   // create our configuration settings. This could be done through the Editor but in case you want to
-   // manage the configure, you can do it here.
-   UcoreDSSettings* lSettings = const_cast<UcoreDSSettings*>(GetDefault());
+   UcoreDSSettings* lSettings = const_cast<UcoreDSSettings*>(GetDefault<UcoreDSSettings>());
 
-   //This will overwrite the values - be careful if you are using the Editor
+   //this will overwrite the values - be careful if you are using the Editor
    lSettings->ReferenceLatitude = 46.8298531;
    lSettings->ReferenceLongitude = -71.2540283;
    lSettings->ReferenceAltitude = 5.0;
