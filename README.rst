@@ -443,7 +443,7 @@ With DIS, you must tell coreDS when an object is no longer active; otherwise, co
 Detect Deleted Objects (EntityStatePDU timeout or RemoveObjectInstance)
 -----------------------------------------------------------------------
 
-Let's add a handler for objects removed from the distributed simulation. With DIS, this happens when the EntityStatePDU of an object has not been received for 5 seconds (or the configured value in DIS 7). With HLA, the handler is called when a removeObjectInstance callback is received.
+Let's add a handler for objects removed from the distributed simulation. With DIS, this happens when no EntityStatePDU of an object has been received for the remote entity timeout of the configuration (``KeepAliveTimeout``, 10 seconds in ``DIS.coreDS``), whatever the DIS version. With HLA, the handler is called when a removeObjectInstance callback is received.
 
 As before, we first declare a delegate:
 
