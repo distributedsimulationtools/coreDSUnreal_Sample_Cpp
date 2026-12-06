@@ -23,14 +23,11 @@ AFirstPersonShootCPPGameMode::AFirstPersonShootCPPGameMode()
 	HUDClass = AFirstPersonShootCPPHUD::StaticClass();
 
 	// coreDS Unreal
-	// create our configuration settings. This could be done through the Editor but in case you want to 
-	// manage the configure, you can do it here.
+	// declare the objects and messages the sample sends and receives, so they can be mapped in the coreDS
+	// configuration window. They are also in Config/DefaultcoreDS.ini; you can declare them in
+	// Edit > Project Settings > Plugins > coreDS instead. The other settings, such as the reference point,
+	// are only in the project settings.
 	UcoreDSSettings* lSettings = const_cast<UcoreDSSettings*>(GetDefault<UcoreDSSettings>());
-
-	//this will overwrite the values - be careful if you are using the Editor
-	lSettings->ReferenceLatitude = 46.8298531;
-	lSettings->ReferenceLongitude = -71.2540283;
-	lSettings->ReferenceAltitude = 5.0;
 
 	//Object your simulator can accept 
 	lSettings->SupportedOutputObjects.AddUnique("Gun.Location.x");
@@ -69,8 +66,6 @@ AFirstPersonShootCPPGameMode::AFirstPersonShootCPPGameMode()
 	lSettings->SupportedInputMessages.AddUnique("ShotFired.Location.x");
 	lSettings->SupportedInputMessages.AddUnique("ShotFired.Location.y");
 	lSettings->SupportedInputMessages.AddUnique("ShotFired.Location.z");
-
-	lSettings->SaveConfig();
 
 	// enable tick
 	PrimaryActorTick.bCanEverTick = true;

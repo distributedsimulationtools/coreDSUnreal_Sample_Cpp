@@ -52,14 +52,11 @@ You can place this code anywhere. For simplicity, the sample does it in the game
 .. code-block:: cpp
 
    // coreDS Unreal
-   // create our configuration settings. This could be done through the Editor but in case you want to
-   // manage the configure, you can do it here.
+   // declare the objects and messages the sample sends and receives, so they can be mapped in the coreDS
+   // configuration window. They are also in Config/DefaultcoreDS.ini; you can declare them in
+   // Edit > Project Settings > Plugins > coreDS instead. The other settings, such as the reference point,
+   // are only in the project settings.
    UcoreDSSettings* lSettings = const_cast<UcoreDSSettings*>(GetDefault<UcoreDSSettings>());
-
-   //this will overwrite the values - be careful if you are using the Editor
-   lSettings->ReferenceLatitude = 46.8298531;
-   lSettings->ReferenceLongitude = -71.2540283;
-   lSettings->ReferenceAltitude = 5.0;
 
    //Object your simulator can accept
    lSettings->SupportedOutputObjects.AddUnique("Gun.Location.x");
@@ -98,8 +95,6 @@ You can place this code anywhere. For simplicity, the sample does it in the game
    lSettings->SupportedInputMessages.AddUnique("ShotFired.Location.x");
    lSettings->SupportedInputMessages.AddUnique("ShotFired.Location.y");
    lSettings->SupportedInputMessages.AddUnique("ShotFired.Location.z");
-
-   lSettings->SaveConfig();
 
 The "Output" lists hold what the simulator sends and the "Input" lists what it receives. Here, we send and receive a Gun object with a location and an orientation, and a Bullet object with a location and a velocity. The sample also sends and receives a ShotFired message with a location.
 
@@ -554,13 +549,4 @@ To set it, go to Edit > Project Settings > Plugins > coreDS and set "Reference L
 .. image:: Doc/Images/ConfigurationSceneLatLon.png
    :alt: Scene settings
 
-This can also be done in code, as the sample does in its game mode constructor:
-
-.. code-block:: cpp
-
-   UcoreDSSettings* lSettings = const_cast<UcoreDSSettings*>(GetDefault<UcoreDSSettings>());
-
-   //this will overwrite the values - be careful if you are using the Editor
-   lSettings->ReferenceLatitude = 46.8298531;
-   lSettings->ReferenceLongitude = -71.2540283;
-   lSettings->ReferenceAltitude = 5.0;
+The sample uses latitude 46.829853, longitude -71.254028 and altitude 5 m, saved in ``Config/DefaultcoreDS.ini``. Two instances of the sample place each other's actors at the right spot because they use the same reference point and the same level.
