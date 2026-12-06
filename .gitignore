@@ -4,3 +4,16 @@ Binaries/
 Intermediate/
 Plugins/
 Saved/
+DerivedDataCache/
+
+# Per user content
+Content/Developers/
+Content/Collections/
+
+# Cesium for Unreal, when it is installed in the engine: the request cache, and the Cesium ion
+# server asset, which holds the access token of the user. Cesium creates them when the project is opened.
+cesium-request-cache.sqlite*
+Content/CesiumSettings/
+
+# coreDS logs
+*.log
