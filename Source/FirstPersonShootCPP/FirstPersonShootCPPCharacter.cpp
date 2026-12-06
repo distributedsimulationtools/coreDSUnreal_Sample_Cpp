@@ -341,4 +341,6 @@ void AFirstPersonShootCPPCharacter::Destroyed()
 	{
 		if (Engine) Engine->deleteObject(TCHAR_TO_UTF8(*GetFName().ToString()));
 	}
+
+	Super::Destroyed();
 }
