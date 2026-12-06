@@ -33,9 +33,9 @@ AFirstPersonShootCPPGameMode::AFirstPersonShootCPPGameMode()
 	lSettings->SupportedOutputObjects.AddUnique("Gun.Location.x");
 	lSettings->SupportedOutputObjects.AddUnique("Gun.Location.y");
 	lSettings->SupportedOutputObjects.AddUnique("Gun.Location.z");
-	lSettings->SupportedOutputObjects.AddUnique("Gun.Orientation.pitch");
-	lSettings->SupportedOutputObjects.AddUnique("Gun.Orientation.yaw");
-	lSettings->SupportedOutputObjects.AddUnique("Gun.Orientation.roll");
+	lSettings->SupportedOutputObjects.AddUnique("Gun.Orientation.psi");
+	lSettings->SupportedOutputObjects.AddUnique("Gun.Orientation.theta");
+	lSettings->SupportedOutputObjects.AddUnique("Gun.Orientation.phi");
 	lSettings->SupportedOutputObjects.AddUnique("Bullet.Location.x");
 	lSettings->SupportedOutputObjects.AddUnique("Bullet.Location.y");
 	lSettings->SupportedOutputObjects.AddUnique("Bullet.Location.z");
@@ -52,9 +52,9 @@ AFirstPersonShootCPPGameMode::AFirstPersonShootCPPGameMode()
 	lSettings->SupportedInputObjects.AddUnique("Gun.Location.x");
 	lSettings->SupportedInputObjects.AddUnique("Gun.Location.y");
 	lSettings->SupportedInputObjects.AddUnique("Gun.Location.z");
-	lSettings->SupportedInputObjects.AddUnique("Gun.Orientation.pitch");
-	lSettings->SupportedInputObjects.AddUnique("Gun.Orientation.yaw");
-	lSettings->SupportedInputObjects.AddUnique("Gun.Orientation.roll");
+	lSettings->SupportedInputObjects.AddUnique("Gun.Orientation.psi");
+	lSettings->SupportedInputObjects.AddUnique("Gun.Orientation.theta");
+	lSettings->SupportedInputObjects.AddUnique("Gun.Orientation.phi");
 	lSettings->SupportedInputObjects.AddUnique("Bullet.Location.x");
 	lSettings->SupportedInputObjects.AddUnique("Bullet.Location.y");
 	lSettings->SupportedInputObjects.AddUnique("Bullet.Location.z");
@@ -185,7 +185,7 @@ void  AFirstPersonShootCPPGameMode::spawnActorBasedOntype(TSubclassOf<AActor> Ac
 	}
 
 	//the Bullets have no orientation
-	const bool lHasOrientation = Values.exists("Orientation.pitch") && Values.exists("Orientation.yaw") && Values.exists("Orientation.roll");
+	const bool lHasOrientation = Values.exists("Orientation.psi") && Values.exists("Orientation.theta") && Values.exists("Orientation.phi");
 
 	//UE_LOG(LogClass, Log, TEXT("coreDS: Received position %g, %g, %g"), Values["Location.x"].toFloat(), Values["Location.y"].toFloat(), Values["Location.z"].toFloat());
 
@@ -224,7 +224,7 @@ void  AFirstPersonShootCPPGameMode::spawnActorBasedOntype(TSubclassOf<AActor> Ac
 		UCoreDSCoordinateConversion::EulerToHeadingPitchRoll(
 			FMath::DegreesToRadians(lSettings->ReferenceLatitude),
 			FMath::DegreesToRadians(lSettings->ReferenceLongitude),
-			Values["Orientation.pitch"].toDouble(), Values["Orientation.roll"].toDouble(), Values["Orientation.yaw"].toDouble(),
+			Values["Orientation.psi"].toDouble(), Values["Orientation.theta"].toDouble(), Values["Orientation.phi"].toDouble(),
 			yaw, pitch, roll);
 
 		lRot = FRotator(FMath::RadiansToDegrees(pitch), FMath::RadiansToDegrees(yaw), FMath::RadiansToDegrees(roll));

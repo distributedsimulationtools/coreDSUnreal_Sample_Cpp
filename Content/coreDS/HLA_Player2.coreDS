@@ -121,13 +121,13 @@
             {
                "Spatial" : [
                   {
-                     "Orientation.Phi" : "Orientation.yaw"
+                     "Orientation.Phi" : "Orientation.phi"
                   },
                   {
-                     "Orientation.Psi" : "Orientation.pitch"
+                     "Orientation.Psi" : "Orientation.psi"
                   },
                   {
-                     "Orientation.Theta" : "Orientation.roll"
+                     "Orientation.Theta" : "Orientation.theta"
                   },
                   {
                      "WorldLocation.X" : "Location.x"
@@ -231,13 +231,13 @@
                      "IsFrozen" : 0
                   },
                   {
-                     "Orientation.Phi" : "Orientation.yaw"
+                     "Orientation.Phi" : "Orientation.phi"
                   },
                   {
-                     "Orientation.Psi" : "Orientation.pitch"
+                     "Orientation.Psi" : "Orientation.psi"
                   },
                   {
-                     "Orientation.Theta" : "Orientation.roll"
+                     "Orientation.Theta" : "Orientation.theta"
                   },
                   {
                      "WorldLocation.X" : "Location.x"

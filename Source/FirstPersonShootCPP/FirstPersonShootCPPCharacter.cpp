@@ -282,9 +282,9 @@ void AFirstPersonShootCPPCharacter::TickActor(float DeltaTime, enum ELevelTick T
 		lValues["Location.y"] = y;
 		lValues["Location.z"] = z;
 
-		lValues["Orientation.pitch"] = psi;
-		lValues["Orientation.yaw"] = phi;
-		lValues["Orientation.roll"] = theta;
+		lValues["Orientation.psi"] = psi;
+		lValues["Orientation.theta"] = theta;
+		lValues["Orientation.phi"] = phi;
 
 		//The first argument is the object type, followed a unique identifier, then the values
 		if (Engine) Engine->updateObject(GetFName().ToString(), "Gun", lValues);

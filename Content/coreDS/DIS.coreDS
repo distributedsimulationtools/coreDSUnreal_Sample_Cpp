@@ -436,13 +436,13 @@
             {
                "Orientation" : [
                   {
-                     "Phi" : "Orientation.yaw"
+                     "Phi" : "Orientation.phi"
                   },
                   {
-                     "Psi" : "Orientation.pitch"
+                     "Psi" : "Orientation.psi"
                   },
                   {
-                     "Theta" : "Orientation.roll"
+                     "Theta" : "Orientation.theta"
                   }
                ]
             }
@@ -864,13 +864,13 @@
             {
                "Orientation" : [
                   {
-                     "Phi" : "Orientation.yaw"
+                     "Phi" : "Orientation.phi"
                   },
                   {
-                     "Psi" : "Orientation.pitch"
+                     "Psi" : "Orientation.psi"
                   },
                   {
-                     "Theta" : "Orientation.roll"
+                     "Theta" : "Orientation.theta"
                   }
                ]
             },

@@ -62,9 +62,9 @@ You can place this code anywhere. For simplicity, the sample does it in the game
    lSettings->SupportedOutputObjects.AddUnique("Gun.Location.x");
    lSettings->SupportedOutputObjects.AddUnique("Gun.Location.y");
    lSettings->SupportedOutputObjects.AddUnique("Gun.Location.z");
-   lSettings->SupportedOutputObjects.AddUnique("Gun.Orientation.pitch");
-   lSettings->SupportedOutputObjects.AddUnique("Gun.Orientation.yaw");
-   lSettings->SupportedOutputObjects.AddUnique("Gun.Orientation.roll");
+   lSettings->SupportedOutputObjects.AddUnique("Gun.Orientation.psi");
+   lSettings->SupportedOutputObjects.AddUnique("Gun.Orientation.theta");
+   lSettings->SupportedOutputObjects.AddUnique("Gun.Orientation.phi");
    lSettings->SupportedOutputObjects.AddUnique("Bullet.Location.x");
    lSettings->SupportedOutputObjects.AddUnique("Bullet.Location.y");
    lSettings->SupportedOutputObjects.AddUnique("Bullet.Location.z");
@@ -81,9 +81,9 @@ You can place this code anywhere. For simplicity, the sample does it in the game
    lSettings->SupportedInputObjects.AddUnique("Gun.Location.x");
    lSettings->SupportedInputObjects.AddUnique("Gun.Location.y");
    lSettings->SupportedInputObjects.AddUnique("Gun.Location.z");
-   lSettings->SupportedInputObjects.AddUnique("Gun.Orientation.pitch");
-   lSettings->SupportedInputObjects.AddUnique("Gun.Orientation.yaw");
-   lSettings->SupportedInputObjects.AddUnique("Gun.Orientation.roll");
+   lSettings->SupportedInputObjects.AddUnique("Gun.Orientation.psi");
+   lSettings->SupportedInputObjects.AddUnique("Gun.Orientation.theta");
+   lSettings->SupportedInputObjects.AddUnique("Gun.Orientation.phi");
    lSettings->SupportedInputObjects.AddUnique("Bullet.Location.x");
    lSettings->SupportedInputObjects.AddUnique("Bullet.Location.y");
    lSettings->SupportedInputObjects.AddUnique("Bullet.Location.z");
@@ -266,7 +266,7 @@ When receiving, the ``EcefToEnu`` result is multiplied by 100, and its north and
    // Unreal X is north and Y is east, as for the heading
    FVector lNewLocation(yEnu, xEnu, zEnu);
 
-The orientation is converted with ``UCoreDSCoordinateConversion::HeadingPitchRollToEuler`` and ``EulerToHeadingPitchRoll``.
+The orientation is converted with ``UCoreDSCoordinateConversion::HeadingPitchRollToEuler`` and ``EulerToHeadingPitchRoll``. The Gun sends the resulting Euler angles as ``Orientation.psi``, ``Orientation.theta`` and ``Orientation.phi``, mapped to the ``Psi``, ``Theta`` and ``Phi`` fields of the DIS and HLA orientation.
 
 Connect
 -------
