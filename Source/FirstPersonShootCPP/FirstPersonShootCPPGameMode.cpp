@@ -168,16 +168,12 @@ void  AFirstPersonShootCPPGameMode::spawnActorBasedOntype(TSubclassOf<AActor> Ac
 		return;
 	}
 
-	FRotator lRot(0,0,0);
-	if (Values.exists("Orientation.pitch") && Values.exists("Orientation.yaw") && Values.exists("Orientation.roll"))
-	{
-		lRot = FRotator(Values["Orientation.pitch"].toDouble(), Values["Orientation.yaw"].toDouble(), Values["Orientation.roll"].toDouble());
-	}
+	//the Bullets have no orientation
+	const bool lHasOrientation = Values.exists("Orientation.pitch") && Values.exists("Orientation.yaw") && Values.exists("Orientation.roll");
 
 	//UE_LOG(LogClass, Log, TEXT("coreDS: Received position %g, %g, %g"), Values["Location.x"].toFloat(), Values["Location.y"].toFloat(), Values["Location.z"].toFloat());
 
 	double xEnu = 0, yEnu = 0, zEnu = 0;
-	double pitch = 0, roll = 0, yaw = 0;
 	UcoreDSSettings* lSettings = const_cast<UcoreDSSettings*>(GetDefault<UcoreDSSettings>());
 
 	UCoreDSCoordinateConversion::EcefToEnu(Values["Location.x"].toDouble(), Values["Location.y"].toDouble(), Values["Location.z"].toDouble(),
@@ -188,17 +184,19 @@ void  AFirstPersonShootCPPGameMode::spawnActorBasedOntype(TSubclassOf<AActor> Ac
 	yEnu = yEnu / 100;
 	zEnu = zEnu / 100;
 
-	UCoreDSCoordinateConversion::EulerToHeadingPitchRoll(
-		lSettings->ReferenceLatitude * FMathd::DegToRad,
-		lSettings->ReferenceLongitude * FMathd::DegToRad,
-		Values["Orientation.pitch"].toDouble(), Values["Orientation.roll"].toDouble(), Values["Orientation.yaw"].toDouble(),
-		yaw, pitch, roll);
+	FRotator lRot(0, 0, 0);
+	if (lHasOrientation)
+	{
+		double pitch = 0, roll = 0, yaw = 0;
+		UCoreDSCoordinateConversion::EulerToHeadingPitchRoll(
+			lSettings->ReferenceLatitude * FMathd::DegToRad,
+			lSettings->ReferenceLongitude * FMathd::DegToRad,
+			Values["Orientation.pitch"].toDouble(), Values["Orientation.roll"].toDouble(), Values["Orientation.yaw"].toDouble(),
+			yaw, pitch, roll);
 
-	roll = roll * FMathd::RadToDeg;
-	pitch = pitch * FMathd::RadToDeg;
-	yaw = yaw * FMathd::RadToDeg;
+		lRot = FRotator(pitch * FMathd::RadToDeg, yaw * FMathd::RadToDeg, roll * FMathd::RadToDeg);
+	}
 
-	lRot = FRotator(pitch, yaw, roll);
 	FVector lNewLocation(xEnu, yEnu, zEnu);
 
 	FTransform lTransform(lRot, lNewLocation);
@@ -278,7 +276,14 @@ void  AFirstPersonShootCPPGameMode::spawnActorBasedOntype(TSubclassOf<AActor> Ac
 		if (IsValid(lActor))
 		{
 			//make sure the object is within the scene, otherwise it will get destroyed
-			lActor->SetActorLocationAndRotation(lNewLocation, lRot, false, nullptr, ETeleportType::ResetPhysics);
+			if (lHasOrientation)
+			{
+				lActor->SetActorLocationAndRotation(lNewLocation, lRot, false, nullptr, ETeleportType::ResetPhysics);
+			}
+			else
+			{
+				lActor->SetActorLocation(lNewLocation, false, nullptr, ETeleportType::ResetPhysics);
+			}
 		}
 		else
 		{
