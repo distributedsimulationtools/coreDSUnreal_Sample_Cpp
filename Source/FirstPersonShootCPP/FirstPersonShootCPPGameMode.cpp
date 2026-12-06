@@ -145,7 +145,19 @@ void  AFirstPersonShootCPPGameMode::gunUpdated(FCoreDSVariant Values, FString Ob
 
 void  AFirstPersonShootCPPGameMode::bulletUpdated(FCoreDSVariant Values, FString ObjectName)
 {
-	spawnActorBasedOntype(Cast<AFirstPersonShootCPPCharacter>(GetWorld()->GetFirstPlayerController()->GetPawn())->ProjectileClass, Values, ObjectName);
+	//the projectile of the default pawn: there may be no local pawn (not spawned yet, or dead)
+	const AFirstPersonShootCPPCharacter* lDefaultCharacter = getDefaultCharacter();
+	if (lDefaultCharacter == nullptr || lDefaultCharacter->ProjectileClass == nullptr)
+	{
+		return;
+	}
+
+	spawnActorBasedOntype(lDefaultCharacter->ProjectileClass, Values, ObjectName);
+}
+
+const AFirstPersonShootCPPCharacter* AFirstPersonShootCPPGameMode::getDefaultCharacter() const
+{
+	return DefaultPawnClass ? Cast<AFirstPersonShootCPPCharacter>(DefaultPawnClass->GetDefaultObject()) : nullptr;
 }
 
 void AFirstPersonShootCPPGameMode::discoveredActorDestroyed(AActor* DestroyedActor)
@@ -344,13 +356,23 @@ void  AFirstPersonShootCPPGameMode::spawnActorBasedOntype(TSubclassOf<AActor> Ac
 //Play a sound when the ShotFired message is received
 void  AFirstPersonShootCPPGameMode::shotFiredMessageReceived(FCoreDSVariant Values)
 {
-	//find the Character instance so we can play the fire sound
-	AFirstPersonShootCPPCharacter* myCharacter = Cast<AFirstPersonShootCPPCharacter>(GetWorld()->GetFirstPlayerController()->GetPawn());
-
-	// try and play the sound if specified
-	if (myCharacter != NULL && myCharacter->FireSound != NULL)
+	//the fire sound of the default pawn
+	const AFirstPersonShootCPPCharacter* lDefaultCharacter = getDefaultCharacter();
+	if (lDefaultCharacter == nullptr || lDefaultCharacter->FireSound == nullptr)
 	{
-		UGameplayStatics::PlaySoundAtLocation(this, myCharacter->FireSound, myCharacter->GetActorLocation());
+		return;
+	}
+
+	//played at the local pawn when there is one (there may be none: not spawned yet, or dead)
+	const APlayerController* lPlayerController = GetWorld()->GetFirstPlayerController();
+	const APawn* lPawn = lPlayerController ? lPlayerController->GetPawn() : nullptr;
+	if (lPawn != nullptr)
+	{
+		UGameplayStatics::PlaySoundAtLocation(this, lDefaultCharacter->FireSound, lPawn->GetActorLocation());
+	}
+	else
+	{
+		UGameplayStatics::PlaySound2D(this, lDefaultCharacter->FireSound);
 	}
 }
 

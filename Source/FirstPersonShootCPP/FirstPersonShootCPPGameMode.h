@@ -48,6 +48,9 @@ private:
 	UFUNCTION()
 		void objectRemoved(FString ObjectName);
 
+	//The default object of the default pawn class, for its projectile class and fire sound
+	const class AFirstPersonShootCPPCharacter* getDefaultCharacter() const;
+
 	//Helper function to spawn objects
 	void  spawnActorBasedOntype(TSubclassOf<AActor> ActorType, FCoreDSVariant Values, FString ObjectName);
 
