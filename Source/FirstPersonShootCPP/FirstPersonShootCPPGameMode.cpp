@@ -337,14 +337,14 @@ void  AFirstPersonShootCPPGameMode::objectRemoved(FString ObjectName)
 	{
 		AActor *lActor = mDiscoveredObject[ObjectName];
 
-		//remove the object from the scene
-		if (lActor && lActor->IsValidLowLevel() || !lActor->IsActorBeingDestroyed() || !lActor->IsPendingKillPending())
-		{
-			lActor->MarkAsGarbage();
-		}
-
 		mDiscoveredObject.Remove(ObjectName);
 		mDiscoveredObjectRev.Remove(lActor);
+
+		//remove the object from the scene
+		if (IsValid(lActor))
+		{
+			lActor->Destroy();
+		}
 	}
 }
 
