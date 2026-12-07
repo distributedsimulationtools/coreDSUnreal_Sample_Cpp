@@ -1,285 +1,136 @@
 {
-   "ConfigType" : 0,
-   "DISConfig" : {
-      "AutomaticEntityStateUpdateManagement" : false,
-      "DISAppNumber" : 3001,
-      "DISDestinationAddress" : "0.0.0.0",
-      "DISDisVer" : 5,
-      "DISEnableExpertMode" : false,
-      "DISExerciseID" : 1,
-      "DISJoinMulticastGroup" : false,
-      "DISMulticastAddress" : "224.0.0.1",
-      "DISNIA" : "0.0.0.0",
-      "DISPort" : 3000,
-      "DISRcvBuffSize" : 2048,
-      "DISSiteNumber" : 1,
-      "DISTimeStampFormat" : 0,
-      "DISUseAsyncIO" : false,
-      "DropOutofSequencePacketAbsolute" : false,
-      "DropOutofSequencePacketEntity" : false,
-      "EntityStatePDUUpdateFrequency" : 5,
-      "KeepAliveTimeout" : 5,
-      "SendCompleteEntityStatePDUPeriodically" : false,
-      "UseESUForKeepAlive" : false
-   },
-   "Federate" : {
-      "AutoAchieveSyncPoints" : false,
-      "CallbackReportingLevel" : 1,
-      "CallbacksToLog" : false,
-      "CreateFederationExecution" : true,
-      "DeleteFederationExecution" : true,
-      "DiscoverEverything" : false,
-      "EnableAsynchronousDelivery" : false,
-      "EnableProvideAttributeValues" : false,
-      "EnableSynchronization" : false,
-      "EnableTimeConstrained" : false,
-      "EnableTimeRegulation" : false,
-      "FOMFileList" : [
-         "RPR_FOM_v2.0_1516-2010.xml"
-      ],
-      "FederateName" : "Cpp_Player1",
-      "FederateType" : "Player",
-      "FederationName" : "coreDSUnreal",
-      "HLACallbackDeliveryMecanism" : "HLA_EVOKED",
-      "LogToFile" : {
-         "Destination" : "",
-         "Enabled" : false,
-         "Filter" : "%Severity% >= error",
-         "MaxVerbose" : "%Severity% >= error"
+   "$schema": "https://ds.tools/schemas/coreDS/config-4.schema.json",
+   "formatVersion": 4,
+   "generator": "coreDS 4.0.1021.0",
+   "connection": {
+      "protocol": "HLA",
+      "connector": {
+         "compiler": "VC142",
+         "library": "DLC_1516e_VC142_x64",
+         "standard": "1516e",
+         "vendor": "DLC"
       },
-      "LogicalTimeImplementationName" : "Double",
-      "LookAhead" : 0.10,
-      "MIMmodule" : "",
-      "MaximumCallbackTime" : 0.10,
-      "MinimumCallbackTime" : 0.0,
-      "ObjectPublishList" : [
-         {
-            "Attributes" : [ "Spatial" ],
-            "Object" : "HLAobjectRoot.BaseEntity.PhysicalEntity.Lifeform.Human"
+      "model": {
+         "fom": [ "RPR_FOM_v2.0_1516-2010.xml" ]
+      },
+      "hla": {
+         "createFederation": true,
+         "deleteFederation": true,
+         "federate": "Cpp_Player1",
+         "federateType": "Player",
+         "federation": "coreDSUnreal",
+         "provideAttributeValues": false,
+         "requestAttributeValueUpdate": true,
+         "resignAction": "Delete Objects",
+         "sync": {
+            "autoAchieve": false,
+            "enabled": false,
+            "pointName": "SyncPoint",
+            "register": false
          },
-         {
-            "Attributes" : [ "Spatial" ],
-            "Object" : "HLAobjectRoot.BaseEntity.PhysicalEntity.Munition"
+         "time": {
+            "asynchronousDelivery": false,
+            "constrained": false,
+            "implementation": "Double",
+            "lookahead": 0.1,
+            "regulating": false,
+            "startAtGALT": false,
+            "step": 1.0
          }
-      ],
-      "ObjectSubcribeList" : [
-         {
-            "Attributes" : [ "Spatial" ],
-            "Object" : "HLAobjectRoot.BaseEntity.PhysicalEntity.Lifeform.Human"
-         },
-         {
-            "Attributes" : [ "Spatial" ],
-            "Object" : "HLAobjectRoot.BaseEntity.PhysicalEntity.Munition"
-         }
-      ],
-      "OptionalFOMFileList" : null,
-      "RegisterSynchronizationPoint" : false,
-      "RequestAttributeValuesUpdate" : true,
-      "ResignAction" : "Delete Objects",
-      "StartAtGALT" : false,
-      "SynchronizationPointName" : "SyncPoint",
-      "TimeStep" : 1.0
+      },
+      "callbacks": {
+         "delivery": "HLA_EVOKED",
+         "log": false,
+         "maximumTime": 0.1,
+         "minimumTime": 0.0,
+         "reportingLevel": 1
+      }
    },
-   "Metadata" : {
-      "FedInfoAppDom" : "",
-      "FedInfoMOMVer" : "",
-      "FedInfoModDate" : "",
-      "FedInfoName" : "",
-      "FedInfoPurposes" : "",
-      "FedInfoSponsor" : "",
-      "FedInfoType" : "",
-      "FedInfoVersion" : "",
-      "POCEmail" : "",
-      "POCFirstName" : "",
-      "POCHonorName" : "",
-      "POCLastName" : "",
-      "POCOrganisationName" : "",
-      "POCPhoneNumber" : ""
-   },
-   "ObjectLinkSimLocalIn" : [
+   "mappings": [
       {
-         "HLAobjectRoot.BaseEntity.PhysicalEntity.Lifeform.Human" : [ "Gun" ]
-      },
-      {
-         "HLAobjectRoot.BaseEntity.PhysicalEntity.Munition" : [ "Bullet" ]
-      }
-   ],
-   "ObjectLinkSimLocalOut" : [
-      {
-         "Bullet" : "HLAobjectRoot.BaseEntity.PhysicalEntity.Munition"
-      },
-      {
-         "Gun" : "HLAobjectRoot.BaseEntity.PhysicalEntity.Lifeform.Human"
-      }
-   ],
-   "ObjectMappingIn" : [
-      {
-         "HLAobjectRoot.BaseEntity.PhysicalEntity.Lifeform.Human" : [
-            {
-               "HLAobjectRoot.BaseEntity.PhysicalEntity.Lifeform.Human" : "Gun"
-            },
-            {
-               "Spatial" : [
-                  {
-                     "Orientation.Phi" : "Orientation.phi"
-                  },
-                  {
-                     "Orientation.Psi" : "Orientation.psi"
-                  },
-                  {
-                     "Orientation.Theta" : "Orientation.theta"
-                  },
-                  {
-                     "VelocityVector.XVelocity" : "Velocity.x"
-                  },
-                  {
-                     "VelocityVector.YVelocity" : "Velocity.y"
-                  },
-                  {
-                     "VelocityVector.ZVelocity" : "Velocity.z"
-                  },
-                  {
-                     "WorldLocation.X" : "Location.x"
-                  },
-                  {
-                     "WorldLocation.Y" : "Location.y"
-                  },
-                  {
-                     "WorldLocation.Z" : "Location.z"
-                  }
-               ]
-            }
+         "id": "Gun-from-HLAobjectRoot.BaseEntity.PhysicalEntity.Lifeform.Human",
+         "direction": "in",
+         "kind": "object",
+         "remote": "HLAobjectRoot.BaseEntity.PhysicalEntity.Lifeform.Human",
+         "local": "Gun",
+         "attributes": [ "Spatial" ],
+         "fields": [
+            { "remote": "Spatial.Orientation.Phi", "local": "Orientation.phi" },
+            { "remote": "Spatial.Orientation.Psi", "local": "Orientation.psi" },
+            { "remote": "Spatial.Orientation.Theta", "local": "Orientation.theta" },
+            { "remote": "Spatial.VelocityVector.XVelocity", "local": "Velocity.x" },
+            { "remote": "Spatial.VelocityVector.YVelocity", "local": "Velocity.y" },
+            { "remote": "Spatial.VelocityVector.ZVelocity", "local": "Velocity.z" },
+            { "remote": "Spatial.WorldLocation.X", "local": "Location.x" },
+            { "remote": "Spatial.WorldLocation.Y", "local": "Location.y" },
+            { "remote": "Spatial.WorldLocation.Z", "local": "Location.z" }
          ]
       },
       {
-         "HLAobjectRoot.BaseEntity.PhysicalEntity.Munition" : [
-            {
-               "HLAobjectRoot.BaseEntity.PhysicalEntity.Munition" : "Bullet"
-            },
-            {
-               "Spatial" : [
-                  {
-                     "VelocityVector.XVelocity" : "Velocity.x"
-                  },
-                  {
-                     "VelocityVector.YVelocity" : "Velocity.y"
-                  },
-                  {
-                     "VelocityVector.ZVelocity" : "Velocity.z"
-                  },
-                  {
-                     "WorldLocation.X" : "Location.x"
-                  },
-                  {
-                     "WorldLocation.Y" : "Location.y"
-                  },
-                  {
-                     "WorldLocation.Z" : "Location.z"
-                  }
-               ]
-            }
-         ]
-      }
-   ],
-   "ObjectMappingOut" : [
-      {
-         "Bullet" : [
-            {
-               "Bullet" : "HLAobjectRoot.BaseEntity.PhysicalEntity.Munition"
-            },
-            {
-               "Spatial" : [
-                  {
-                     "DeadReckoningAlgorithm" : 2
-                  },
-                  {
-                     "IsFrozen" : 0
-                  },
-                  {
-                     "Orientation.Phi" : 0.0
-                  },
-                  {
-                     "Orientation.Psi" : 0.0
-                  },
-                  {
-                     "Orientation.Theta" : 0.0
-                  },
-                  {
-                     "VelocityVector.XVelocity" : "Velocity.x"
-                  },
-                  {
-                     "VelocityVector.YVelocity" : "Velocity.y"
-                  },
-                  {
-                     "VelocityVector.ZVelocity" : "Velocity.z"
-                  },
-                  {
-                     "WorldLocation.X" : "Location.x"
-                  },
-                  {
-                     "WorldLocation.Y" : "Location.y"
-                  },
-                  {
-                     "WorldLocation.Z" : "Location.z"
-                  }
-               ]
-            }
+         "id": "Bullet-from-HLAobjectRoot.BaseEntity.PhysicalEntity.Munition",
+         "direction": "in",
+         "kind": "object",
+         "remote": "HLAobjectRoot.BaseEntity.PhysicalEntity.Munition",
+         "local": "Bullet",
+         "attributes": [ "Spatial" ],
+         "fields": [
+            { "remote": "Spatial.VelocityVector.XVelocity", "local": "Velocity.x" },
+            { "remote": "Spatial.VelocityVector.YVelocity", "local": "Velocity.y" },
+            { "remote": "Spatial.VelocityVector.ZVelocity", "local": "Velocity.z" },
+            { "remote": "Spatial.WorldLocation.X", "local": "Location.x" },
+            { "remote": "Spatial.WorldLocation.Y", "local": "Location.y" },
+            { "remote": "Spatial.WorldLocation.Z", "local": "Location.z" }
          ]
       },
       {
-         "Gun" : [
-            {
-               "Gun" : "HLAobjectRoot.BaseEntity.PhysicalEntity.Lifeform.Human"
-            },
-            {
-               "Spatial" : [
-                  {
-                     "DeadReckoningAlgorithm" : 2
-                  },
-                  {
-                     "IsFrozen" : 0
-                  },
-                  {
-                     "Orientation.Phi" : "Orientation.phi"
-                  },
-                  {
-                     "Orientation.Psi" : "Orientation.psi"
-                  },
-                  {
-                     "Orientation.Theta" : "Orientation.theta"
-                  },
-                  {
-                     "VelocityVector.XVelocity" : "Velocity.x"
-                  },
-                  {
-                     "VelocityVector.YVelocity" : "Velocity.y"
-                  },
-                  {
-                     "VelocityVector.ZVelocity" : "Velocity.z"
-                  },
-                  {
-                     "WorldLocation.X" : "Location.x"
-                  },
-                  {
-                     "WorldLocation.Y" : "Location.y"
-                  },
-                  {
-                     "WorldLocation.Z" : "Location.z"
-                  }
-               ]
-            }
+         "id": "Bullet-to-HLAobjectRoot.BaseEntity.PhysicalEntity.Munition",
+         "direction": "out",
+         "kind": "object",
+         "remote": "HLAobjectRoot.BaseEntity.PhysicalEntity.Munition",
+         "local": "Bullet",
+         "attributes": [ "Spatial" ],
+         "fields": [
+            { "remote": "Spatial.DeadReckoningAlgorithm", "value": 2 },
+            { "remote": "Spatial.IsFrozen", "value": 0 },
+            { "remote": "Spatial.Orientation.Phi", "value": 0.0 },
+            { "remote": "Spatial.Orientation.Psi", "value": 0.0 },
+            { "remote": "Spatial.Orientation.Theta", "value": 0.0 },
+            { "remote": "Spatial.VelocityVector.XVelocity", "local": "Velocity.x" },
+            { "remote": "Spatial.VelocityVector.YVelocity", "local": "Velocity.y" },
+            { "remote": "Spatial.VelocityVector.ZVelocity", "local": "Velocity.z" },
+            { "remote": "Spatial.WorldLocation.X", "local": "Location.x" },
+            { "remote": "Spatial.WorldLocation.Y", "local": "Location.y" },
+            { "remote": "Spatial.WorldLocation.Z", "local": "Location.z" }
+         ]
+      },
+      {
+         "id": "Gun-to-HLAobjectRoot.BaseEntity.PhysicalEntity.Lifeform.Human",
+         "direction": "out",
+         "kind": "object",
+         "remote": "HLAobjectRoot.BaseEntity.PhysicalEntity.Lifeform.Human",
+         "local": "Gun",
+         "attributes": [ "Spatial" ],
+         "fields": [
+            { "remote": "Spatial.DeadReckoningAlgorithm", "value": 2 },
+            { "remote": "Spatial.IsFrozen", "value": 0 },
+            { "remote": "Spatial.Orientation.Phi", "local": "Orientation.phi" },
+            { "remote": "Spatial.Orientation.Psi", "local": "Orientation.psi" },
+            { "remote": "Spatial.Orientation.Theta", "local": "Orientation.theta" },
+            { "remote": "Spatial.VelocityVector.XVelocity", "local": "Velocity.x" },
+            { "remote": "Spatial.VelocityVector.YVelocity", "local": "Velocity.y" },
+            { "remote": "Spatial.VelocityVector.ZVelocity", "local": "Velocity.z" },
+            { "remote": "Spatial.WorldLocation.X", "local": "Location.x" },
+            { "remote": "Spatial.WorldLocation.Y", "local": "Location.y" },
+            { "remote": "Spatial.WorldLocation.Z", "local": "Location.z" }
          ]
       }
    ],
-   "RTIConfiguration" : {
-      "Compiler" : "VC142",
-      "DLLName" : "DLC_1516e_VC142_x64",
-      "LocalDesignatorsExtra" : "",
-      "Manufacturer" : "DLC",
-      "OverEncDecFOM" : "",
-      "RTILibPath" : "",
-      "Standard" : "1516e",
-      "SystemVariables" : null
-   },
-   "Version" : "3.0.512-dev"
+   "options": {
+      "LogToFile": {
+         "Destination": "",
+         "Enabled": false,
+         "Filter": "%Severity% >= error",
+         "MaxVerbose": "%Severity% >= error"
+      }
+   }
 }
