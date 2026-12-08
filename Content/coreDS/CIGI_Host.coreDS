@@ -2,7 +2,7 @@
    "$schema": "https://ds.tools/schemas/coreDS/config-4.schema.json",
    "formatVersion": 4,
    "name": "CIGI 4 Host",
-   "description": "Drives the CIGI IGs of the multicast group 239.255.0.1: the host sends the Gun and the Bullets, with their velocity to every IG that runs, in another sample or on another computer. Run one host at a time.",
+   "description": "Drives the CIGI IGs of the multicast group 239.255.0.1: the host sends the Gun and the Bullets, with their velocity, and the shots fired (ShotFired, an IG-defined event), to every IG that runs, in another sample or on another computer. Run one host at a time.",
    "connection": {
       "protocol": "CIGI",
       "connector": {
@@ -279,6 +279,35 @@
             {
                "remote": "VelocityControl.YawAngularVelocity",
                "value": 0.0
+            }
+         ]
+      },
+      {
+         "id": "ShotFired-to-CIGImessage.ComponentControl",
+         "description": "ShotFired, an IG-defined event: Component Control of class Event (12), Component ID 1. Component Data 1-6 hold the latitude and the longitude in degrees and the altitude in meters of the shot, each a float64 in two words, the most significant first (convertShotFiredToCIGIEvent.lua). An IG that does not know the event ignores it.",
+         "direction": "out",
+         "kind": "message",
+         "remote": "CIGImessage.ComponentControl",
+         "local": "ShotFired",
+         "hooks": {
+            "onUpdate": "convertShotFiredToCIGIEvent.lua"
+         },
+         "fields": [
+            {
+               "remote": "ComponentID",
+               "value": 1
+            },
+            {
+               "remote": "ComponentClass",
+               "value": 12
+            },
+            {
+               "remote": "ComponentState",
+               "value": 1
+            },
+            {
+               "remote": "InstanceID",
+               "value": 0
             }
          ]
       }

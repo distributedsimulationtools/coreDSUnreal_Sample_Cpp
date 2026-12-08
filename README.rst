@@ -116,11 +116,13 @@ The next step is to configure an actual connection with a distributed simulation
 
 You can open the configuration window either by running the game or from Tools > Distributed Simulation > coreDS Unreal > Show coreDS UI.
 
-This sample comes with 3 preconfigured configurations, in ``Content/coreDS``:
+This sample comes with 5 preconfigured configurations, in ``Content/coreDS``:
 
 - ``DIS.coreDS``: DIS v5
 - ``HLA_Player1.coreDS``: HLA 1516e with the RPR FOM 2.0
 - ``HLA_Player2.coreDS``: HLA 1516e with the RPR FOM 2.0
+- ``CIGI_Host.coreDS``: CIGI 4, host
+- ``CIGI_IG.coreDS``: CIGI 4, image generator (see `CIGI`_)
 
 .. image:: Doc/Images/ConfigurationSelection.png
    :alt: Configuration selection window
@@ -129,7 +131,7 @@ The FOM files are given by name only: the HLA configurations use the RPR FOM shi
 
 All the coreDS Unreal samples can run at the same time and see each other's entities. Their DIS configurations are DIS 5 on port 3000, exercise 1, listen on every network adapter (``0.0.0.0``) and broadcast to ``255.255.255.255``; each sample has its own Application Number (Automatic Mode 3010, Model Integration 3020 and 3021, First Person Shooter 3030, C++ 3040, Cesium 3050), since two simulators with the same Site and Application Numbers get their entities mixed up. Their HLA configurations join the ``coreDSUnreal`` federation with the RPR FOM 2.0 through the DLC (Dynamic Link Compatible) 1516e plugin, each with its own federate name.
 
-In this sample, the coordinates are converted in C++ (see `Coordinate conversion`_), so the mappings use no conversion script.
+In this sample, the coordinates are converted in C++ (see `Coordinate conversion`_), so the DIS and HLA mappings use no conversion script.
 
 Let's take a look at each configuration.
 
@@ -237,6 +239,25 @@ Then you must map the local properties to the protocol properties. When sending,
 
 .. image:: Doc/Images/HLAMappingOut.png
    :alt: HLA Mapping Out
+
+CIGI
+----
+
+All the coreDS Unreal samples can also run together over CIGI 4 (Common Image Generator Interface, SISO-STD-013-2014), the protocol between a host, which runs the simulation, and the image generators (IGs), which draw it. One host drives every IG: it sends to the multicast group ``239.255.0.1`` on the IG port, 8004, and the IGs answer on the host port, 8005. Each sample can be the host (``CIGI_Host.coreDS``) or an IG (``CIGI_IG.coreDS``); the Cesium sample is an IG only. Run one host at a time, and as many IGs as you want, on the same computer or on other computers of the network: the host does not wait for the IGs (asynchronous, 60 frames per second), so several IGs can share a computer. The host sends nothing until an IG is in Operate mode. If your network does not carry multicast, set the peer address of the connection to the address of the IG, or to ``127.0.0.1`` on a single computer.
+
+CIGI places the entities in latitude and longitude in degrees and altitude in metres, and orients them with a yaw, a pitch and a roll in degrees from north, east and down. It sends the entity type only in the Entity Control packet, and coreDS receives each packet of an entity as an update of its own. ``__CIGIEntityType.lua`` keeps the type of each entity from its Entity Control, so the Entity Position packets that follow get it too; the filter scripts ``FilterCIGIGun.lua`` and ``FilterCIGIBullet.lua`` use it as ``FilterGun.lua`` and ``FilterBullet.lua`` do for DIS. An update without a position, and an entity whose Entity Control has not been received yet, are ignored.
+
+This sample works in geocentric coordinates (see `Coordinate conversion`_), so its CIGI scripts convert between geocentric coordinates and CIGI, with no reference position:
+
+- ``CIGI_Host.coreDS`` sends the Gun (life form, 3.1) and the Bullets (munition, 2.1) as an Entity Control, an Entity Position and a Velocity Control. ``convertECEFPoseToCIGI.lua`` converts the location and the Euler angles (``Orientation.psi``, ``theta`` and ``phi``; a Bullet has none), and ``convertECEFVelocityToCIGI.lua`` the velocity, to north, east and down in metres per second. The host moves the entities with their velocity at each of its frames (extrapolation), so they move smoothly between two updates of the sample.
+- ``CIGI_IG.coreDS`` maps the received life forms to ``Gun`` and the munitions to ``Bullet``. The "On Update" scripts of each mapping are its filter, then ``convertPoseFromCIGIToECEF.lua``, which gives the location and the Euler angles the sample expects. Scripts are located in ``Content/coreDS/Script``.
+
+CIGI has no fire packet, so the host sends ShotFired as an event of its own, which an IG that does not know it ignores: a Component Control of class Event (12) and Component ID 1. Its six Component Data words hold the latitude and the longitude in degrees and the altitude in metres of the shot, each a float64 in two words, the most significant first:
+
+- ``CIGI_Host.coreDS`` maps ShotFired to ``CIGImessage.ComponentControl``: the class, the ID and the state (1) are values, and ``convertShotFiredToCIGIEvent.lua`` converts ``Location.x``, ``y`` and ``z`` to the latitude, the longitude and the altitude, and writes them in the Component Data words.
+- ``CIGI_IG.coreDS`` maps ``CIGImessage.ComponentControl`` to ShotFired. ``convertShotFiredFromCIGIEvent.lua`` discards the other Component Control messages and gives the location of the shot in geocentric coordinates, as ``Location.x``, ``y`` and ``z``, as DIS does. ``shotFiredMessageReceived`` is called as for a DIS Fire PDU.
+
+Both scripts use ``__CIGIFloat64.lua``, which converts a float64 to two 32-bit words and back.
 
 Coordinate conversion
 ---------------------

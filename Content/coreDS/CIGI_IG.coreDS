@@ -2,7 +2,7 @@
    "$schema": "https://ds.tools/schemas/coreDS/config-4.schema.json",
    "formatVersion": 4,
    "name": "CIGI 4 IG",
-   "description": "Plays a CIGI IG of the multicast group 239.255.0.1: shows the entities of the host that runs, in another sample or on another computer, as Guns and Bullets. Several IGs can run at once.",
+   "description": "Plays a CIGI IG of the multicast group 239.255.0.1: shows the entities of the host that runs, in another sample or on another computer, as Guns and Bullets, and its shots fired (ShotFired). Several IGs can run at once.",
    "connection": {
       "protocol": "CIGI",
       "connector": {
@@ -99,6 +99,18 @@
                "local": "Location.z"
             }
          ]
+      },
+      {
+         "id": "ShotFired-from-CIGImessage.ComponentControl",
+         "description": "The ShotFired event of the host: Component Control of class Event (12), Component ID 1. convertShotFiredFromCIGIEvent.lua discards the other Component Control messages and gives the location of the shot in geocentric coordinates (ECEF), as Location.x, y and z.",
+         "direction": "in",
+         "kind": "message",
+         "remote": "CIGImessage.ComponentControl",
+         "local": "ShotFired",
+         "hooks": {
+            "onUpdate": "convertShotFiredFromCIGIEvent.lua"
+         },
+         "fields": []
       }
    ]
 }
